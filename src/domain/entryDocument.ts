@@ -1,10 +1,7 @@
-// The document layer: one canonical way to turn an entry's stored `content` into plain text.
-//
-// `Entry.content` is a serialized ProseMirror document. Previews, the empty check and diffs all read
-// it as text through `docToPlainText`, so they agree on what an entry says.
-//
-// Nothing here imports TipTap. The flattening is a walk over plain JSON, which keeps it pure,
-// runnable in node, and independent of whichever editor sits on top.
+// The document layer: one reading of an entry's stored `content`, a serialized ProseMirror
+// document, as plain text through `docToPlainText`, so previews, the empty check and diffs agree on
+// what an entry says. A walk over plain JSON with no TipTap, so it stays pure, runs in node, and
+// outlives whichever editor sits on top.
 
 import type { DocumentAnchor } from '@/types/entry'
 

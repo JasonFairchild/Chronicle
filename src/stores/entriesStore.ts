@@ -161,6 +161,10 @@ function rootInput(fields: VersionedFields, trace: AuthoringTrace | null): Creat
   return createEntryInput({ ...fields, authoring_trace: trace })
 }
 
+/**
+ * Entries as the screens read them: the timeline's cards, one entry folded as of any time
+ * (`reconstructEntryState`), and what a draft would seal into, which `draftsStore.ts` writes.
+ */
 export const useEntriesStore = defineStore('entries', () => {
   /**
    * Immutable snapshots, replaced wholesale and never mutated in place, so deep reactivity would

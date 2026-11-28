@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// Where a connection is written, from the entry it starts at. A page of its own, unlike revising or
+// relating, since a connection carries the full entry model: a title, dates, its own document.
+
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 

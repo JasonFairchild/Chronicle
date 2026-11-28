@@ -32,7 +32,7 @@ Before unit 8 reviews it as code, question what it's for. CLAUDE.md calls curren
 
 ### Track A: the entry and draft path
 
-1. **NewEntryView and the composer shell.** `NewEntryView.vue`, `EntryComposer.vue`, `EntryDetailsFields.vue`, `DraftElsewhereNotice.vue`, `useSealDraft.ts`, `router/draftQuery.ts`, plus the detail-field lines `types/entry.ts` gained in d344040. Shared setup: `src/testing/` `browserSetup`, `nodeSetup`, `testStorage`, `renderComponent`, `testRouter`, `draftFixtures`, `documents`, and `cypress/support/component.ts`. Specs: `NewEntryView` component and flow pairs, `EntryComposer` pair, `DraftElsewhereNotice` pair, `useSealDraft.test`.
+1. **NewEntryView and the composer shell.** `NewEntryView.vue`, `EntryComposer.vue`, `EntryDetailsFields.vue`, `DraftElsewhereNotice.vue`, `useSealDraft.ts`, `draftQuery.ts`, plus the detail-field lines `types/entry.ts` gained in d344040. Shared setup: `src/testing/` `browserSetup.ts`, `nodeSetup.ts`, `testStorage.ts`, `renderComponent.ts`, `testRouter.ts`, `draftFixtures.ts`, `documents.ts`, and `cypress/support/component.ts`. Specs: `NewEntryView` component and flow pairs, `EntryComposer` pair, `DraftElsewhereNotice` pair, `useSealDraft.test`.
 2. **App shell.** `main.ts`, `App.vue`, `AppLayout.vue`, `router/index.ts`, `useLayoutWidth.ts`, `useStoragePersistence.ts`, `useTabLifecycle.ts`. Specs: `App.flow` pair, `useStoragePersistence.test`.
 3. **Timeline and Drafts.** `TimelineView.vue`, `EntryList.vue`, `EntryCard.vue`, `DraftsView.vue`. Specs: `EntryCard` pair, `DraftsView` component and flow pairs.
 4. **EntryDetailView.** `EntryDetailView.vue`, `RelatedEntryComposer.vue`. Item 3 rewrites the breadcrumbs. Specs: `EntryDetailView` component and flow pairs.
@@ -40,12 +40,12 @@ Before unit 8 reviews it as code, question what it's for. CLAUDE.md calls curren
 6. **draftsStore.** Spec: `draftsStore.test`.
 7. **entriesStore.** Item 3 changes `inputsForDraft`. Spec: `entriesStore.test`.
 8. **The entry model.** `reconstructEntryState.ts`, `entryValidation.ts`. Item 3 changes connection gathering and `assertValidRelation`. Specs: `reconstructEntryState.test`, `entryValidation.test`.
-9. **Repository interfaces.** `entryRepository`, `draftRepository`, `markSetRepository`, `mediaRepository`. Specs: the entry and draft `.contract.ts`, and the mark-set and media adapter specs.
-10. **Persistent adapters and the composition root.** `chronicleDatabase.ts`, `dexieEntryRepository`, `dexieDraftRepository`, `dexieMarkSetRepository`, `opfsMediaRepository`, `repositories/index.ts`. Specs: `dexie*.browser.test`, `opfsMediaRepository.browser.test`.
+9. **Repository interfaces.** `entryRepository.ts`, `draftRepository.ts`, `markSetRepository.ts`, `mediaRepository.ts`. Specs: the entry and draft `.contract.ts`, and the mark-set and media adapter specs.
+10. **Persistent adapters and the composition root.** `chronicleDatabase.ts`, `dexieEntryRepository.ts`, `dexieDraftRepository.ts`, `dexieMarkSetRepository.ts`, `opfsMediaRepository.ts`, `repositories/index.ts`. Specs: `dexie*.browser.test`, `opfsMediaRepository.browser.test`.
 
 ### Track B: the editor
 
-1. **DocumentEditor.** `DocumentEditor.vue`, `EditorToolbar.vue`, `AnchorMenu.vue`, `useRovingTabindex.ts`. Likely more than one sitting. Shared setup: `anchorFixtures`, `selectTextRange`. Specs: the `DocumentEditor` pair, and the `EditorToolbar` and `AnchorMenu` pairs.
+1. **DocumentEditor.** `DocumentEditor.vue`, `EditorToolbar.vue`, `AnchorMenu.vue`, `useRovingTabindex.ts`. Likely more than one sitting. Shared setup: `anchorFixtures.ts`, `selectTextRange.ts`. Specs: the `DocumentEditor` pair, and the `EditorToolbar` and `AnchorMenu` pairs.
 2. **Schema and anchor commands.** `anchorCommands.ts`, `anchorIndex.ts`, `anchorGuard.ts`, `extensions.ts`, `changeSignals.ts`. Specs: `anchorIndex.test`, `anchorGuard.test`, `changeSignals.test`; DocumentEditor's cover the rest. Item 2 (one document model) moves the schema out of `extensions.ts`.
 3. **The document and anchors.** `entryDocument.ts`, `anchors.ts`. Specs: `entryDocument.test`, `anchors.test`. Item 2 moves most of both onto nodes.
 4. **The trace's read side.** `marks.ts`, `replay.ts`, `markFrames.ts`, `markSetsStore.ts`, `types/markSet.ts`, `documentDiff.ts`, with `traceRecorder.ts` for context. No screen uses these yet; they serve the history view (item 5), and `documentDiff` waits on a revision's diff (CHRONICLE_PLAN.md). Specs: `marks`, `replay`, `markFrames`, `markSetsStore`, `documentDiff` tests.
@@ -54,7 +54,7 @@ Before unit 8 reviews it as code, question what it's for. CLAUDE.md calls curren
 
 Once both tracks are done, one pass over every source file, cutting length first (CLAUDE.md's comment rules).
 
-- Heaviest at planning: `utils/format.ts` 39%, `anchorCommands.ts` 35%, `useDraftSession` 30%, `entriesStore` 24%.
+- Heaviest at planning: `utils/format.ts` 39%, `anchorCommands.ts` 35%, `useDraftSession` 30%, `entriesStore.ts` 24%.
 - Known repeat: "a property of the editor, not a rule the UI is trusted to follow" appears three times; ENTRY_MODEL.md says it once.
 - Compare each file's comments against the docs in CLAUDE.md's table. Behavior and model rules live in the docs, and a comment doesn't restate them; anything a comment holds that belongs in a doc moves there.
 - Cite a doc once per file, at its header, when several comments lean on it. Cite a section beside the code only for one specific behavior a reader there needs.

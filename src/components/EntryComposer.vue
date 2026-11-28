@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// The one way an entry is written: title, document, detail fields, then Discard and Save. Whoever
+// mounts it begins or resumes its session, and decides what a save or a discard leads to.
+
 import { Bookmark } from '@lucide/vue'
 import { ref, useId } from 'vue'
 
@@ -8,14 +11,6 @@ import type { DraftSession } from '@/composables/useDraftSession'
 import type { DraftChange, DraftFields } from '@/types/draft'
 import { formatTime, toErrorMessage } from '@/utils/format'
 
-// The one way an entry is written: its title, its document, then its detail fields, then Discard
-// and Save.
-//
-// Holds no session of its own, like `RelatedEntryComposer`: whoever mounts it begins or resumes the
-// session and decides what a save or a discard leads to.
-//
-// Not a `<form>`: Enter in a field (a time note, the link address) would submit it and save the
-// entry mid-thought.
 const props = defineProps<{
   session: DraftSession
   /** The editor's accessible name. */
@@ -71,6 +66,7 @@ async function handleSave(): Promise<void> {
 </script>
 
 <template>
+  <!-- Not a form: Enter in a detail field would submit it, saving the entry mid-thought. -->
   <div class="space-y-3">
     <div
       v-if="session.readOnlyReason"

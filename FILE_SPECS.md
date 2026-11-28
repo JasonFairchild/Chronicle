@@ -62,7 +62,7 @@ It is independent of the review units: each commit stands alone, so a file's spe
 These move to the write-tests skill's `mechanics.md` in commit 18, wherever it doesn't already say them.
 
 - A composable calling `useRouter()` runs in node under `app.runWithContext()`, with a hand-built router (`useSealDraft.test.ts`).
-- `src/router/index.ts` can't load in node: `createWebHistory` runs at import and reads `window`. So `createTestRouter()` is browser-only.
+- `router/index.ts` can't load in node: `createWebHistory` runs at import and reads `window`. So `createTestRouter()` is browser-only.
 - A fire-and-forget `router.push` is asserted with a spy on `push`, not on the route, which hasn't moved yet when the caller resolves.
 - `router.resolve()` doesn't follow redirects; `await router.push()` does.
 
@@ -155,7 +155,7 @@ When a commit changes how a test is written, not just what it proves, grep the o
    - Cuts: none; the contracts prove adapters.
    - Verify: the new spec.
 
-7. **`router/draftQuery.ts` spec**, `src/router/draftQuery.test.ts`.
+7. **`draftQuery.ts` spec**, `src/router/draftQuery.test.ts`.
    - `draftLocation` as a table over the kinds.
    - `useDraftToResume` under `app.runWithContext()` with a hand-built memory router, as `useSealDraft.test.ts` does: a string, absent, a repeated `?draft=` → null, and following a route change.
    - Cuts: DraftsView "lists drafts newest first…" keeps one Resume `href` of four, as wiring.

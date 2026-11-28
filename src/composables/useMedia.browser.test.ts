@@ -1,7 +1,5 @@
-// Mirrored by `useMedia.cy.ts`, the ordinary duplicated pair. Nothing is mounted in either: this is
-// not a component, and `useMedia`'s only tie to one is `onScopeDispose`, which an effect scope
-// satisfies directly. It does need a real browser — object URLs and OPFS have nothing to fall back
-// to in node.
+// In a browser, since node has no object URLs or OPFS, but with nothing mounted: `useMedia` needs
+// only `onScopeDispose`, which an effect scope provides as a component would.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { effectScope } from 'vue'

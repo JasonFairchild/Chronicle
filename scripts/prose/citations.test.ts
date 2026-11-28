@@ -7,6 +7,8 @@ import {
   citedText,
   citersIn,
   citersOf,
+  fileLinkAt,
+  fileLinks,
   lineOfId,
 } from './citations.ts'
 
@@ -490,8 +492,18 @@ describe('citersOf', () => {
     expect(citersOf(files, 'GUIDE.md', { line: 5, column: 27 })).toEqual({
       lead: { start: { line: 5, column: 2 }, end: { line: 5, column: 34 } },
       citers: [
-        { file: 'NOTES.md', line: 1, raw: '[GUIDE.md §4.1](GUIDE.md#never-mock)' },
-        { file: 'src/c.ts', line: 1, raw: 'GUIDE.md#never-mock (§4.1)' },
+        {
+          file: 'NOTES.md',
+          raw: '[GUIDE.md §4.1](GUIDE.md#never-mock)',
+          start: { line: 1, column: 3 },
+          end: { line: 1, column: 39 },
+        },
+        {
+          file: 'src/c.ts',
+          raw: 'GUIDE.md#never-mock (§4.1)',
+          start: { line: 1, column: 3 },
+          end: { line: 1, column: 29 },
+        },
       ],
     })
   })
@@ -532,11 +544,25 @@ describe('citersIn', () => {
     expect(citersIn(files, 'GUIDE.md')).toEqual([
       {
         lead: { start: { line: 5, column: 2 }, end: { line: 5, column: 34 } },
-        citers: [{ file: 'src/f.ts', line: 1, raw: 'GUIDE.md#never-mock (§4.1)' }],
+        citers: [
+          {
+            file: 'src/f.ts',
+            raw: 'GUIDE.md#never-mock (§4.1)',
+            start: { line: 1, column: 3 },
+            end: { line: 1, column: 29 },
+          },
+        ],
       },
       {
         lead: { start: { line: 9, column: 3 }, end: { line: 9, column: 32 } },
-        citers: [{ file: 'src/f.ts', line: 1, raw: 'GUIDE.md#coverage' }],
+        citers: [
+          {
+            file: 'src/f.ts',
+            raw: 'GUIDE.md#coverage',
+            start: { line: 1, column: 35 },
+            end: { line: 1, column: 52 },
+          },
+        ],
       },
     ])
   })
@@ -566,6 +592,15 @@ describe('a repo edited between asks', () => {
       citedAt(repo({ 'NOTES.md': notes, 'RELEASE.md': release }), 'NOTES.md', place),
     ).toMatchObject({ section: { doc: 'RELEASE.md', line: 3 } })
   })
+
+  it('links a code span to a file added since the last ask, in a file that is unchanged', () => {
+    const files = repo({ 'NOTES.md': 'Tagged by `release.ts`.' })
+
+    expect(fileLinks(files, ['NOTES.md'], 'NOTES.md')).toEqual([])
+    expect(fileLinks(files, ['NOTES.md', 'scripts/release.ts'], 'NOTES.md')).toEqual([
+      { path: 'scripts/release.ts', start: { line: 1, column: 11 }, end: { line: 1, column: 21 } },
+    ])
+  })
 })
 
 describe('lineOfId', () => {
@@ -574,5 +609,136 @@ describe('lineOfId', () => {
 
     expect(lineOfId(files, 'docs/GUIDE.md', 'never-mock')).toBe(5)
     expect(lineOfId(files, 'docs/GUIDE.md', 'renamed-away')).toBeUndefined()
+  })
+})
+
+describe('fileLinks', () => {
+  it('links a code span naming a repo path, or a name only one path ends in, outside fences', () => {
+    const notes = [
+      'See `src/a/one.ts`, `two.ts`, `Panel` and `index.ts`.',
+      'Run `npm run x`; per `GUIDE.md#x`, `package.json`.',
+      'Empty `` pairs, then `two.ts`.',
+      '```',
+      'edit `two.ts` here',
+      '```',
+    ].join('\n')
+    const files = repo({
+      'NOTES.md': notes,
+      'src/a/one.ts': '',
+      'src/b/two.ts': '',
+      'src/c/Panel.vue': '',
+      'src/a/index.ts': '',
+      'src/b/index.ts': '',
+    })
+
+    expect(fileLinks(files, [...files.keys(), 'package.json'], 'NOTES.md')).toEqual([
+      { path: 'src/a/one.ts', start: { line: 1, column: 5 }, end: { line: 1, column: 17 } },
+      { path: 'src/b/two.ts', start: { line: 1, column: 21 }, end: { line: 1, column: 27 } },
+      { path: 'src/c/Panel.vue', start: { line: 1, column: 31 }, end: { line: 1, column: 36 } },
+      { path: 'package.json', start: { line: 2, column: 36 }, end: { line: 2, column: 48 } },
+      { path: 'src/b/two.ts', start: { line: 3, column: 22 }, end: { line: 3, column: 28 } },
+    ])
+  })
+
+  it("reads code's comments, never its template strings", () => {
+    const files = repo({
+      'src/a/one.ts': '',
+      'src/d.ts': '// Mirrors `src/a/one.ts`.\nconst s = `src/a/one.ts`\nexport { s }',
+    })
+
+    expect(fileLinks(files, [...files.keys()], 'src/d.ts')).toEqual([
+      { path: 'src/a/one.ts', start: { line: 1, column: 12 }, end: { line: 1, column: 24 } },
+    ])
+  })
+})
+
+describe('fileLinkAt', () => {
+  const useThing = [
+    '/** A helper. */',
+    'function helper() {}',
+    '',
+    '/**',
+    ' * Things, kept.',
+    ' * Across lines.',
+    ' */',
+    'export function useThing() {',
+    '  helper()',
+    '}',
+  ].join('\n')
+
+  it.each([
+    [
+      "a code file's `//` header",
+      'src/e.ts',
+      '// Turns drafts into entries.\n// Second line.\nexport const e = 1',
+      'Turns drafts into entries.\nSecond line.',
+    ],
+    [
+      "a doc's opening, past its front matter",
+      '.claude/skills/x/SKILL.md',
+      '---\nname: x\n---\n\n# Skill\n\nDoes x.\n\n## Steps\n\nOne.',
+      '# Skill\n\nDoes x.',
+    ],
+    [
+      "a component script's header",
+      'src/Panel.vue',
+      '<script setup lang="ts">\n// Shows one entry.\nconst a = 1\n</script>\n',
+      'Shows one entry.',
+    ],
+    [
+      "the note on the export named for its file, past a helper's",
+      'src/useThing.ts',
+      useThing,
+      'Things, kept.\nAcross lines.',
+    ],
+    [
+      'a header and that note, both',
+      'src/both.ts',
+      '// Why this file.\n\n/** The class it holds. */\nexport class Both {}',
+      'Why this file.\n\nThe class it holds.',
+    ],
+    [
+      "a store's note on its `use` export, not on one only containing its name",
+      'src/thingsStore.ts',
+      '/** A key. */\nexport const thingsStoreKey = 1\n\n/** Things, stored. */\nexport const useThingsStore = 1',
+      'Things, stored.',
+    ],
+    [
+      'nothing from a note on another export',
+      'src/f.ts',
+      '/** On fs. */\nexport const fs = 1',
+      undefined,
+    ],
+    [
+      'nothing from a comment below the imports',
+      'src/g.ts',
+      "import x from 'y'\n// Not a header.\nexport const z = x",
+      undefined,
+    ],
+    [
+      'nothing from a `///` directive',
+      'src/env.d.ts',
+      '/// <reference types="vite/client" />\n',
+      undefined,
+    ],
+  ])('gives as head %s', (_, path, text, head) => {
+    const files = repo({ 'NOTES.md': `See \`${path}\`.`, [path]: text })
+
+    const link = fileLinkAt(files, [...files.keys()], 'NOTES.md', { line: 1, column: 6 })
+
+    expect(link?.path).toBe(path)
+    expect(link?.head).toBe(head)
+  })
+
+  it("spans the code span, with no head for a file it doesn't read, and is nothing beside one", () => {
+    const files = repo({ 'NOTES.md': 'Per `package.json`.' })
+    const paths = [...files.keys(), 'package.json']
+
+    expect(fileLinkAt(files, paths, 'NOTES.md', { line: 1, column: 6 })).toEqual({
+      path: 'package.json',
+      start: { line: 1, column: 5 },
+      end: { line: 1, column: 17 },
+    })
+    expect(fileLinkAt(files, paths, 'NOTES.md', { line: 1, column: 2 })).toBeUndefined()
   })
 })

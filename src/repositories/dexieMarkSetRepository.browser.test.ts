@@ -6,9 +6,6 @@ import { DexieMarkSetRepository } from '@/repositories/dexieMarkSetRepository'
 import type { MarkSetRepository } from '@/repositories/markSetRepository'
 import type { CreateMarkSetInput } from '@/types/markSet'
 
-// Real IndexedDB, as for the other Dexie adapters. No contract suite: the filter presets in
-// CHRONICLE_PLAN.md remove mark sets rather than move them.
-
 const database = new ChronicleDatabase()
 
 function makeInput(overrides: Partial<CreateMarkSetInput> = {}): CreateMarkSetInput {

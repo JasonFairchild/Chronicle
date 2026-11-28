@@ -5,7 +5,7 @@ description: Launching and driving Chronicle in a real browser — a plan's manu
 
 # Running the app
 
-`npm run drive` (`scripts/driveApp.ts`) starts Vite on port 5188, runs a flow in a fresh Chromium, and stops both, so nothing is left listening.
+`npm run drive` (`driveApp.ts`) starts Vite on port 5188, runs a flow in a fresh Chromium, and stops both, so nothing is left listening.
 
 1. **Write a flow** in `spikes/<name>/` (ignored), never the scratchpad, which the user won't open: a `.ts` module that default-exports `async ({ page, shot }) => { … }`. `page` starts at `/`, and `goto` takes paths relative to it; `shot(name)` saves a screenshot and prints its path. Each run starts with empty IndexedDB, so the flow creates what it needs through the UI.
 2. **Look before acting.** On a screen you haven't seen yet, first run a flow that only calls `shot`, read the screenshot, then choose queries by role and label, as the tests do (TESTING.md#query-like-user (§6.1)).

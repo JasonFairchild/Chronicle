@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// The one editing surface (CLAUDE.md#editor-commands): for writing, anchor mode and showing a
+// stored document. It reports each change as a `DraftChange`, and nothing else about the draft.
+
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 

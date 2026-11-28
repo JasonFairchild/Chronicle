@@ -8,8 +8,8 @@ Every record is one immutable `Entry`; updates, annotations, connections, and re
 
 | Doc | Authority on | Read before changing |
 | --- | --- | --- |
-| ENTRY_MODEL.md | entries, anchors, versions, connections | `src/types/entry.ts`, `src/domain/`, `src/repositories/` |
-| AUTHORING.md | capture, marks, mark sets, drafts | `traceRecorder`, `marks`, `editor/replay`, `markFrames`, draft stores |
+| ENTRY_MODEL.md | entries, anchors, versions, connections | `types/entry.ts`, `src/domain/`, `src/repositories/` |
+| AUTHORING.md | capture, marks, mark sets, drafts | `traceRecorder.ts`, `marks.ts`, `replay.ts`, `markFrames.ts`, draft stores |
 | TESTING.md | how tests are written; every source file has a spec of its own | any test, or a source file without one |
 | PRODUCT.md | behavior: built, decided, maybe | anything user-visible |
 | CHRONICLE_PLAN.md | priorities and decided engineering work | planning or scoping work |
@@ -34,10 +34,11 @@ Follow a citation with `npm run cite -- '<ref>'`, which prints only what it land
 
 - <a id="one-line-why"></a>**2.1 -** A comment is one line of non-obvious why, for a reader at that line. Not what the code says, not why it changed (the commit says that), not what a checked-in doc says (cite the rule, once per file, or once per `/** */` note). A second line needs a reason the first can't hold. Cite nothing that outlives the session: no plan, chat, or "Piece N". A comment saying what breaks without a line is checked by removing that line.
 - **2.2 -** Comment style says where a note is read, once a note has earned its place; many declarations need none. An editor shows a `/ */` on hover wherever its name is used; a `//` is read only beside its code. So a note on a named declaration at the top of a module or a setup scope (`<script setup>`, a composable, a setup store), exported or not, refs and computeds included; on any function or method; and on a member of a type, class, props or emits is a `/ */`, one line when its text fits. Everything else is `//`: a file's header, a note inside any other function body, and a note covering several declarations. A short note on one statement trails it, moved above only if it won't fit.
+- <a id="file-header"></a>**2.3 -** A file's header opens it, above its imports, and is the one home for what's true of the file as a whole: its role, what it owns or leaves to another file, why it stands apart, a constraint it lives under. A file gets one when someone opening it would ask what its name and folder don't answer, unless one export carries the file, whose `/** */` holds it instead, read wherever that export is used; that export is named after the file (as is, capitalized, or after `use`), which is how the citation hover finds it. A spec rarely needs one, its subject being in its name.
 
 ### 3. Where code goes
 
-- <a id="top-down"></a>**3.1 -** Files read top-down. What a module exports, and a component's, store's or composable's actions, go where their topic puts them; in a component, store or composable, that's setup first, then actions in the order they're used, teardown last unless it sits beside the setup it undoes, and a `return` lists state, then actions, in file order. Every other function is a helper: it goes above its first caller, with no function between them but that caller's other helpers, in the order the caller first names them, so a file reads in the order its code runs. `scripts/lint/helperOrder.ts` holds this, except for class methods called through `this`. A store's or composable's helper that reads none of its state goes at module level, above it, so everything inside depends on that state.
+- <a id="top-down"></a>**3.1 -** Files read top-down. What a module exports, and a component's, store's or composable's actions, go where their topic puts them; in a component, store or composable, that's setup first, then actions in the order they're used, teardown last unless it sits beside the setup it undoes, and a `return` lists state, then actions, in file order. Every other function is a helper: it goes above its first caller, with no function between them but that caller's other helpers, in the order the caller first names them, so a file reads in the order its code runs. `helperOrder.ts` holds this, except for class methods called through `this`. A store's or composable's helper that reads none of its state goes at module level, above it, so everything inside depends on that state.
 - **3.2 -** Types live by who uses them. Shapes that are stored or cross layers go in `src/types/`; a module's own inputs, outputs and errors live beside it.
 
 ### 4. UI
@@ -47,5 +48,5 @@ Follow a citation with `npm run cite -- '<ref>'`, which prints only what it land
 
 ## <a id="landmarks"></a>Landmarks
 
-- `src/editor/` — schema and the guarded, anchor-aware document commands live only in `extensions.ts`, `anchorIndex.ts`, `anchorCommands.ts` and `anchorGuard.ts`; a second definition or a hand-rolled transaction silently breaks "no related entry is destructive" or anchor-mode exclusivity. A component holding an `Editor` to mount it or drive TipTap UI (`DocumentEditor.vue`, `AnchorMenu.vue`) is fine.
-- `src/repositories/index.ts` — the composition root, reached only from stores and `useMedia` (lint holds this). Four interfaces, each with one persistent adapter that tests run too (node on `fake-indexeddb`). Entries and drafts, which SQLite will replace, each have a `.contract.ts` the replacement must also pass.
+- <a id="editor-commands"></a>`src/editor/` — schema and the guarded, anchor-aware document commands live only in `extensions.ts`, `anchorIndex.ts`, `anchorCommands.ts` and `anchorGuard.ts`; a second definition or a hand-rolled transaction silently breaks "no related entry is destructive" or anchor-mode exclusivity. A component holding an `Editor` to mount it or drive TipTap UI (`DocumentEditor.vue`, `AnchorMenu.vue`) is fine.
+- <a id="composition-root"></a>`repositories/index.ts` — the composition root, reached only from stores and `useMedia` (lint holds this). Four interfaces, each with one persistent adapter that tests run too (node on `fake-indexeddb`). Entries and drafts, which SQLite will replace, each have a `.contract.ts` the replacement must also pass.

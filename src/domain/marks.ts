@@ -1,8 +1,7 @@
-import type { AuthoringEvent, EditEvent } from '@/types/entry'
+// Marks: the moments in a session worth stopping at, read off its event log under a policy
+// (AUTHORING.md#marks).
 
-// Marks: the moments in a writing session worth stopping at when reviewing it (AUTHORING.md#marks).
-// Derived from the session's event log rather than decided while the writer
-// types, so a recorded session can be read under any policy, including one written later.
+import type { AuthoringEvent, EditEvent } from '@/types/entry'
 
 type MarkReason =
   | 'pause'

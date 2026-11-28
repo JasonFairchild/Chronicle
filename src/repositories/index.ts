@@ -1,3 +1,6 @@
+// The composition root (CLAUDE.md#composition-root): each repository interface gets its backend
+// here alone, so moving to SQLite WASM + OPFS (CHRONICLE_PLAN.md) changes only this file.
+
 import { ChronicleDatabase } from './chronicleDatabase'
 import { DexieDraftRepository } from './dexieDraftRepository'
 import { DexieEntryRepository } from './dexieEntryRepository'
@@ -7,12 +10,6 @@ import type { EntryRepository } from './entryRepository'
 import type { MarkSetRepository } from './markSetRepository'
 import type { MediaRepository } from './mediaRepository'
 import { OpfsMediaRepository } from './opfsMediaRepository'
-
-// The one place the app decides which storage backends implement its repository interfaces. The
-// stores and `useMedia` import from here, and nothing else in source may (eslint.config.js); none
-// names a concrete adapter, so switching backends (Dexie now, SQLite WASM + OPFS later;
-// CHRONICLE_PLAN.md) means changing the lines below and nothing else. The `.contract.ts` suites are
-// what make that swap trustworthy: a new adapter must pass what the current one passes.
 
 /** One connection, since sealing touches entries and drafts in the same breath. */
 const database = new ChronicleDatabase()

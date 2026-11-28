@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// The editor's controls, as data rendered into one Tab stop (`useRovingTabindex`). Attaching an
+// image stores its bytes here, through `useMedia`, before the document refers to them by id.
+
 import {
   Bold,
   Eraser,

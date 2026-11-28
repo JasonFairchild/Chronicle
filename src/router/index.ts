@@ -6,10 +6,7 @@ import NewConnectionView from '@/views/NewConnectionView.vue'
 import NewEntryView from '@/views/NewEntryView.vue'
 import TimelineView from '@/views/TimelineView.vue'
 
-/**
- * @keep Tests build their own router on these, real routes on in-memory history, instead of
- * hand-copying a subset (`src/testing/testRouter.ts`).
- */
+/** @keep Tests build their router on these real routes (`testRouter.ts`), not a copied subset. */
 export const routes: RouteRecordRaw[] = [
   {
     path: '/',

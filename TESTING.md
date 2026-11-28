@@ -48,7 +48,7 @@ A test that passes whatever the code does proves nothing.
 
 - **5.1 -** Never mock what's in scope. Everything a spec is about runs for real. For a component spec, that is the component's own script, the children it renders, what it emits and where it navigates. The stores, composables and storage it runs on still run for real beneath it. A spec may hand its file a stand-in for an input it reads only part of, such as a session holding just the fields the file reads.
 - <a id="test-only-source"></a>**5.2 -** Source carries nothing only tests use. A test goes through the path the app takes. `npm run unused` catches an export only a spec imports; what it can't see is a loosened type, an optional field or parameter, or an attribute or wrapper element added for a test. Give the tests a fixture that fills the defaults instead, as `draftChangeTo` does, and say so whenever source changes to make a test easier.
-- **5.3 -** Run on the app's own storage. Specs use the composition root's real repositories from `@/repositories`, typed as the interfaces, never an adapter class outside that adapter's own spec. `src/testing/testStorage.ts` empties them before and after every test. Node runs Dexie on `fake-indexeddb`, with no OPFS for media. Teardown waits for every write a test started, so a test that holds a call in flight releases it before it ends; one still running after 5s fails the test. A storage call or store action that lands after its test has ended fails the next test. Stubs restore themselves between tests.
+- <a id="run-app-storage"></a>**5.3 -** Run on the app's own storage. Specs use the composition root's real repositories from `@/repositories`, typed as the interfaces, never an adapter class outside that adapter's own spec. `testStorage.ts` empties them before and after every test. Node runs Dexie on `fake-indexeddb`, with no OPFS for media. Teardown waits for every write a test started, so a test that holds a call in flight releases it before it ends; one still running after 5s fails the test. A storage call or store action that lands after its test has ended fails the next test. Stubs restore themselves between tests.
 - **5.4 -** Mount through `cy.mount` or `renderComponent`, never `mount` or `render` directly: they give each test a fresh Pinia.
 
 ### <a id="user-perspective"></a>6. Test from the user's perspective, where there is one
@@ -96,7 +96,7 @@ Leave a page the way the writer would, by the header's links or back through the
 
 They prove a file's code directly: many cases as a table of inputs, and timing, ordering and races driven deterministically.
 
-**A contract suite proves once what every implementation of an interface must do.** A repository gets one only once a second backend is planned for it, as entries and drafts have ([CLAUDE.md, "Landmarks"](CLAUDE.md#landmarks)); mark sets and media are proven by their one adapter's spec. Contracts run in the browser only: in node, Dexie runs on `fake-indexeddb`, so a contract would prove the fake rather than the adapter.
+**A contract suite proves once what every implementation of an interface must do.** A repository gets one only once a second backend is planned for it, as entries and drafts have ([CLAUDE.md, "Landmarks"](CLAUDE.md#composition-root)); mark sets and media are proven by their one adapter's spec. Contracts run in the browser only: in node, Dexie runs on `fake-indexeddb`, so a contract would prove the fake rather than the adapter.
 
 ## <a id="coverage"></a>Coverage
 

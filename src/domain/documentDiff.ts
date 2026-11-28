@@ -1,16 +1,7 @@
-// What changed between two versions of an entry, as something a reader can see rather than as the
-// steps that produced it. See PRODUCT.md#history-diff (§5.2).
-//
-// Compares `docToPlainText` of each, so wording a related entry proposed shows as the parent's
-// text, and a formatting-only revision produces no diff here, since words are all this compares.
-// The product decides that change should still show, as formatting.
-//
-// Nothing here interprets authoring steps. A diff is a comparison of two outcomes — the same
-// reasoning `contentDelta` is built on — which is what lets it work between any two versions,
-// including ones whose steps were never captured or can no longer be replayed.
-//
-// Whether such a view should also show a parent's anchor ops alongside the words is an open product
-// question, deliberately not answered here.
+// What changed between two versions of an entry, as a reader sees it (PRODUCT.md#history-diff
+// (§5.2)). It compares outcomes, `docToPlainText` of each, never the steps between them, so it
+// works across any two versions, even ones whose steps can't be replayed. Words only, so a
+// formatting-only revision shows no diff here, though the product shows it as formatting.
 
 import { docToPlainText, type EntryDocument } from './entryDocument'
 

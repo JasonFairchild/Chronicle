@@ -6,9 +6,6 @@ import { DexieEntryRepository } from '@/repositories/dexieEntryRepository'
 import { runDraftRepositoryContract } from '@/repositories/draftRepository.contract'
 import { makeDraft } from '@/testing/draftFixtures'
 
-// Real IndexedDB, via Playwright Chromium, for the same reason the entry adapter is proven here.
-// Drafts and entries share one connection, as the composition root has them, so a seal is one
-// write.
 const database = new ChronicleDatabase()
 runDraftRepositoryContract('Dexie', () => ({
   drafts: new DexieDraftRepository(database),

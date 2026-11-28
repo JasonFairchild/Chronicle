@@ -5,9 +5,6 @@ import { DexieEntryRepository } from '@/repositories/dexieEntryRepository'
 import { runEntryRepositoryContract } from '@/repositories/entryRepository.contract'
 import { seedEntry } from '@/testing/seedEntry'
 
-// Real IndexedDB, via Playwright Chromium. Not in node too: on fake-indexeddb it would prove the
-// fake rather than the adapter. Its own instance, not the composition root's, so this still proves
-// Dexie once the root wires in another backend.
 const database = new ChronicleDatabase()
 runEntryRepositoryContract('Dexie', () => new DexieEntryRepository(database))
 

@@ -1,3 +1,6 @@
+// Holds TESTING.md#run-app-storage (§5.3). It waits on the three stores and `useMedia` alone, the
+// only writers CLAUDE.md#composition-root lets reach `@/repositories`.
+
 import Dexie from 'dexie'
 import { createPinia, type Pinia, type PiniaPluginContext } from 'pinia'
 import { createApp } from 'vue'
@@ -9,12 +12,6 @@ import {
   mediaRepository,
 } from '@/repositories'
 import { ChronicleDatabase } from '@/repositories/chronicleDatabase'
-
-// Specs run on the composition root's own storage, emptied before and after each test. A write
-// still running when a test ends would land in the next, so `endTest` first drains every writer:
-// the three stores and `useMedia`, the only source eslint.config.js lets import `@/repositories`.
-// After that, an action on the ended test's Pinia, or any repository call before the next test
-// begins, fails a test rather than landing quietly.
 
 /** Well inside the hook timeout, so a hang fails the test that left it, naming what still runs. */
 const DRAIN_LIMIT_MS = 5_000

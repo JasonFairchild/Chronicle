@@ -1,3 +1,6 @@
+// The imperative half of anchor mode: commands that place, edit or read anchors on a live editor,
+// and the typing rules its plugin runs. Its schema and plugins live in `extensions.ts`.
+
 import type { Editor } from '@tiptap/core'
 import { isHistoryTransaction } from '@tiptap/pm/history'
 import type { Node as ProseMirrorNode, Slice } from '@tiptap/pm/model'
@@ -11,11 +14,6 @@ import type { AnchorKind } from '@/types/entry'
 
 import type { SealedAnchors } from './anchorGuard'
 import { anchorIndex, type AnchorPiece, type IndexedAnchor } from './anchorIndex'
-
-// The imperative half of anchor mode: commands that place, edit, or read anchors on an editor that
-// already exists, and the typing rules anchor mode's plugin runs. `extensions.ts` is the schema
-// these operate on and installs the plugins, kept separate so each file answers one question: what
-// an anchor *is* (extensions.ts) versus what a session *does* with one (here).
 
 /**
  * Marks a transaction as one of this module's anchor commands, which the guard (`anchorGuard.ts`)

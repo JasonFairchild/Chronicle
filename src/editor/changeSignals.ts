@@ -1,11 +1,11 @@
+// The signals of one editor change (AUTHORING.md#authoring-capture), in the editor layer because
+// they read ProseMirror steps.
+
 import type { Transaction } from '@tiptap/pm/state'
 import { ReplaceAroundStep, ReplaceStep } from '@tiptap/pm/transform'
 
 import { contentDelta, type EntryDocument } from '@/domain/entryDocument'
 import type { ChangeSignals } from '@/types/entry'
-
-// The signals of one editor change (AUTHORING.md#authoring-capture). In the editor layer because
-// they read ProseMirror steps; pure, so a bare `EditorState` proves them without mounting anything.
 
 /** The text a change added, for the mark policy's punctuation and pattern checks. */
 function insertedTextOf(transaction: Transaction): string {

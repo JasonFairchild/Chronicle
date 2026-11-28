@@ -1,4 +1,5 @@
-// Finds and resolves the citations between docs, skills and code comments.
+// Finds and resolves the citations between docs, skills and code comments, and the repo files
+// their code spans name.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
@@ -175,12 +176,15 @@ function passages(file: string, text: string): Passage[] {
   return [{ text, placeAt: (offset) => placeAt(text, offset), hoverNote: false }]
 }
 
+/** A code span, in a doc or a comment alike; an empty one pairs its backticks too. */
+const codeSpan = /`([^`\n]*)`/g
+
 /** Every citation in one passage of a file. `names` are the docs' bare names, without `.md`. */
 function passageCitations(file: string, passage: Passage, names: string[]): Citation[] {
   const alt = names.join('|')
   const isCode = codeExtensions.has(extname(file))
   // A code span is an example of a citation, not one.
-  let body = passage.text.replace(/`[^`\n]*`/g, (span) => ' '.repeat(span.length))
+  let body = passage.text.replace(codeSpan, (span) => ' '.repeat(span.length))
   const found: Citation[] = []
   // Each pattern blanks what it reads, so a looser one after it can't read the same text again.
   const read = (pattern: RegExp, each: (m: RegExpMatchArray) => void) => {
@@ -228,18 +232,40 @@ function passageCitations(file: string, passage: Passage, names: string[]): Cita
   return found
 }
 
-/** Each file's citations as found, by path, with the text and docs' names they came from. */
-const found = new Map<string, { text: string; names: string; citations: Citation[] }>()
+/** What a code span holds, and where. */
+interface CodeSpan extends Span {
+  text: string
+}
 
-/** A file's citations unresolved, read again only once its text or the docs' names change. */
-function foundCitations(path: string, text: string, names: string[]): Citation[] {
+/** Every code span in one passage, but those in a fenced block, which hold code rather than name it. */
+function passageCodeSpans(passage: Passage): CodeSpan[] {
+  const text = passage.text.replace(/^```.*$[\s\S]*?^```.*$/gm, (b) => b.replace(/[^\n]/g, ' '))
+  return [...text.matchAll(codeSpan)]
+    .filter((m) => m[1])
+    .map((m) => ({
+      text: m[1],
+      start: passage.placeAt(m.index + 1),
+      end: passage.placeAt(m.index + 1 + m[1].length),
+    }))
+}
+
+/** What each file holds as found, by path, with the text and docs' names it came from. */
+const found = new Map<
+  string,
+  { text: string; names: string; citations: Citation[]; codeSpans: CodeSpan[] }
+>()
+
+/** A file's citations unresolved and its code spans, read again only once its text or the docs' names change. */
+function foundIn(path: string, text: string, names: string[]) {
   // A doc added or gone changes what reads as a citation, in every file.
   const key = names.join('|')
   const kept = found.get(path)
-  if (kept?.text === text && kept.names === key) return kept.citations
-  const citations = passages(path, text).flatMap((p) => passageCitations(path, p, names))
-  found.set(path, { text, names: key, citations })
-  return citations
+  if (kept?.text === text && kept.names === key) return kept
+  const each = passages(path, text)
+  const citations = each.flatMap((p) => passageCitations(path, p, names))
+  const parsed = { text, names: key, citations, codeSpans: each.flatMap(passageCodeSpans) }
+  found.set(path, parsed)
+  return parsed
 }
 
 /** The docs' bare names, without `.md`; a skill file is cited by its path. */
@@ -258,7 +284,7 @@ function resolvedCitations(path: string, text: string, docs: Map<string, Doc>): 
   const own = docKey(path)
   const numbered = !!own && !!docs.get(own)?.targets.some((t) => t.number)
   // Resolving writes on each, so it works on copies and the kept parse stays as found.
-  const cited = foundCitations(path, text, docNames(docs)).map((c) => ({ ...c }))
+  const cited = foundIn(path, text, docNames(docs)).citations.map((c) => ({ ...c }))
   const targetsOf = (doc: string) => docs.get(doc)?.targets ?? []
   for (const c of cited) {
     if (c.form === 'short') {
@@ -444,13 +470,13 @@ export function citedAt(files: Map<string, string>, path: string, at: Place): Ci
 /** Where every citation in one of `files` sits, whether it lands or dangles. */
 export function citationSpans(files: Map<string, string>, path: string): Span[] {
   const names = docNames(readDocs(files))
-  return foundCitations(path, files.get(path) ?? '', names).map(spanOf)
+  return foundIn(path, files.get(path) ?? '', names).citations.map(spanOf)
 }
 
 /** Where a cited heading's or rule's lead sits, and each place that cites it. */
 export interface Citers {
   lead: Span
-  citers: { file: string; line: number; raw: string }[]
+  citers: ({ file: string; raw: string } & Span)[]
 }
 
 /** Every citation in a repo, each with what it lands on. */
@@ -475,7 +501,9 @@ export function citersIn(files: Map<string, string>, path: string): Citers[] {
   return doc.targets
     .map((t) => ({
       lead: leadOf(t),
-      citers: all.filter((c) => c.target === t).map(({ file, line, raw }) => ({ file, line, raw })),
+      citers: all
+        .filter((c) => c.target === t)
+        .map((c) => ({ file: c.file, raw: c.raw, ...spanOf(c) })),
     }))
     .filter(({ citers }) => citers.length)
 }
@@ -490,6 +518,79 @@ export function lineOfId(files: Map<string, string>, path: string, id: string): 
   return text === undefined ? undefined : targets(text).find((t) => t.id === id)?.line
 }
 
+/** Where a code span naming a repo file sits, the file's path, and when asked at a place, its head. */
+export interface FileLink extends Span {
+  path: string
+  head?: string
+}
+
+/** The one path a code span names: itself, or the only one ending in it, a component's past `.vue`. */
+function linkedPath(name: string, paths: Set<string>): string | undefined {
+  if (paths.has(name)) return name
+  const ends = [...paths].filter((p) => p.endsWith(`/${name}`) || p.endsWith(`/${name}.vue`))
+  return ends.length === 1 ? ends[0] : undefined
+}
+
+/** Each code span in one of `files` that names one of the repo's `paths`. */
+export function fileLinks(
+  files: Map<string, string>,
+  paths: Iterable<string>,
+  path: string,
+): FileLink[] {
+  const names = docNames(readDocs(files))
+  const all = new Set(paths)
+  return foundIn(path, files.get(path) ?? '', names).codeSpans.flatMap(({ text, start, end }) => {
+    const linked = linkedPath(text, all)
+    return linked ? [{ path: linked, start, end }] : []
+  })
+}
+
+/**
+ * A file's opening: a doc's before its first section, past any front matter, or code's `//` header
+ * and the note on the export named for its file (CLAUDE.md#file-header (§2.3)).
+ */
+function headOf(path: string, text: string): string | undefined {
+  if (extname(path) === '.md') {
+    const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').replace(/^(\s*\n)+/, '')
+    const next = targets(body).find((t) => t.level && t.line > 1)
+    const lines = body.split(/\r?\n/).slice(0, next ? next.line - 1 : undefined)
+    return lines.join('\n').trim() || undefined
+  }
+  const comments = fileComments(path, text) ?? []
+  const lines = text.split(/\r?\n/)
+  const [first] = comments
+  // A header opens the file, or a component's script; a `///` is a directive, not one.
+  const opens =
+    /^\/\/(?!\/)/.test(first?.text ?? '') &&
+    !first.column &&
+    /^\s*(<script[^>]*>)?\s*$/.test(lines.slice(0, first.start - 1).join('\n'))
+  const header = opens ? first.text.replace(/^\s*\/\/ ?/gm, '') : undefined
+  // Found by name, since helpers sit above their caller and the main export is often last.
+  const name = basename(path, extname(path))
+  const named = name[0].toUpperCase() + name.slice(1)
+  const declares =
+    /^export\s+(?:default\s+)?(?:async\s+)?(?:function|const|let|class|interface|type)\s+(\w+)/
+  const noteOn = (n: string) =>
+    comments.find((c) => c.text.startsWith('/**') && declares.exec(lines[c.end] ?? '')?.[1] === n)
+  const note = [name, named, `use${named}`].map(noteOn).find(Boolean)
+  const noted = note?.text.replace(/^\/\*\*\s*|\s*\*\/$/g, '').replace(/^\s*\* ?/gm, '')
+  return [header, noted].filter(Boolean).join('\n\n') || undefined
+}
+
+/** The file link over a place in one of `files`, with the head of the file it opens, if it has one. */
+export function fileLinkAt(
+  files: Map<string, string>,
+  paths: Iterable<string>,
+  path: string,
+  at: Place,
+): FileLink | undefined {
+  const link = fileLinks(files, paths, path).find((l) => within(at, l))
+  if (!link) return undefined
+  const text = files.get(link.path)
+  const head = text === undefined ? undefined : headOf(link.path, text)
+  return head ? { ...link, head } : link
+}
+
 /** The docs and skill files among `paths` as committed at HEAD, as path → text. */
 export function readGitHead(paths: Iterable<string>): Map<string, string> {
   const gitHead = new Map<string, string>()
@@ -501,26 +602,28 @@ export function readGitHead(paths: Iterable<string>): Map<string, string> {
   return gitHead
 }
 
-/** Every file a citation can be in or land on, under `root`, as path from `root` → text. */
-export function readRepo(root = '.'): Map<string, string> {
+/** Every file in a repo under `root`, as its path from `root`, which a code span can name. */
+export function listRepo(root = '.'): string[] {
   const at = (path: string) => join(root, path)
-  let paths: string[]
   if (existsSync(at('.git'))) {
     // Through git, so a locally excluded private file isn't read.
     const listed = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
       cwd: root,
       encoding: 'utf8',
     })
-    paths = listed.stdout.split('\n').filter((p) => p && existsSync(at(p)))
-  } else {
-    // Pre-commit's `.staged/` copy has no `.git`, and holds only what's staged.
-    const walk = (dir: string): string[] =>
-      readdirSync(at(dir)).flatMap((name) => {
-        const path = dir === '.' ? name : `${dir}/${name}`
-        if (name === 'node_modules') return []
-        return statSync(at(path)).isDirectory() ? walk(path) : [path]
-      })
-    paths = walk('.')
+    return listed.stdout.split('\n').filter((p) => p && existsSync(at(p)))
   }
-  return new Map(paths.filter(citable).map((p) => [p, readFileSync(at(p), 'utf8')]))
+  // Pre-commit's `.staged/` copy has no `.git`, and holds only what's staged.
+  const walk = (dir: string): string[] =>
+    readdirSync(at(dir)).flatMap((name) => {
+      const path = dir === '.' ? name : `${dir}/${name}`
+      if (name === 'node_modules') return []
+      return statSync(at(path)).isDirectory() ? walk(path) : [path]
+    })
+  return walk('.')
+}
+
+/** Every file a citation can be in or land on, under `root`, as path from `root` → text. */
+export function readRepo(root = '.', paths = listRepo(root)): Map<string, string> {
+  return new Map(paths.filter(citable).map((p) => [p, readFileSync(join(root, p), 'utf8')]))
 }

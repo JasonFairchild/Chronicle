@@ -3,12 +3,9 @@ import { onScopeDispose } from 'vue'
 import { mediaRepository } from '@/repositories'
 
 /**
- * The bridge between a media id and something a browser can display.
- *
- * A document stores only the blob's id. An object URL is minted per page load and means nothing
- * anywhere else, so letting one reach the stored content would produce entries that render as
- * broken images the moment the tab is closed. This composable is the only place the two meet, and
- * it revokes every URL it created when the component using it goes away.
+ * The one place a stored media id meets an object URL. A URL lives only as long as the page, so
+ * one reaching stored content would show as a broken image once the tab closes. Revokes every URL
+ * it made when its component goes away.
  */
 export function useMedia() {
   const urls = new Map<string, string>()

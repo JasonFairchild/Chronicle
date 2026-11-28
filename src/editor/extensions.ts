@@ -1,9 +1,6 @@
-// The editor schema: node and mark types, and the extensions list assembled from them.
-//
-// The entry **body** only: a title is a plain field on the entry, edited in an `<input>` beside the
-// editor, so no title node exists here or in the stored document (ENTRY_MODEL.md#fields).
-// `entryDocument.ts` reads what this produces as plain JSON, which keeps its flattening pure and
-// node-testable. Here is what an anchor *is*; `anchorCommands.ts`, what a session *does* with one.
+// The editor schema, of the entry's body only (ENTRY_MODEL.md#fields): node and mark types, and the
+// extensions list assembled from them. Here is what an anchor *is*, and `anchorCommands.ts` what a
+// session *does* with one, kept apart so each file answers one question.
 
 import { Extension, type Extensions, Mark, mergeAttributes, Node } from '@tiptap/core'
 import { Fragment, type Node as ProseMirrorNode, Slice } from '@tiptap/pm/model'
@@ -104,8 +101,8 @@ const Anchor = Mark.create({
 })
 
 /**
- * Wording a related entry proposes, as text in the parent's document (`ANCHOR_WORDING_MARK`,
- * `domain/entryDocument.ts`).
+ * Wording a related entry proposes, as text in the parent's document (`ANCHOR_WORDING_MARK`, in
+ * `entryDocument.ts`).
  *
  * Excludes every mark, itself included, so wording carries no passage and no formatting: bold over
  * it leaves it as it was, and marking text as wording strips whatever it inherited. `inclusive` and

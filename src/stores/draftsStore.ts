@@ -195,6 +195,10 @@ function startingSnapshot(
   }
 }
 
+/**
+ * The draft sessions this tab holds open: kept on disk as they're written, caught up with other
+ * tabs writing them too, and sealed into entries (AUTHORING.md#drafts).
+ */
 export const useDraftsStore = defineStore('drafts', () => {
   const drafts = shallowRef<DraftSnapshot[]>([])
   /** Per session, the latest change another tab made since this tab opened it (`adoptStored`). */

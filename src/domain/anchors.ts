@@ -1,14 +1,6 @@
-// Anchors, read out of the document that owns them.
-//
-// An anchor's position is a fact about the **parent's** document, so that is where it is stored: a
-// span op is a mark on the parent's text carrying `{ anchorId, kind }`, and a collapsed op is
-// wording: text carrying an `anchorWording` mark with `{ anchorId }`. A related entry keeps only the
-// ids (ENTRY_MODEL.md#related-entries).
-//
-// So there is no stored offset to reinterpret and nothing to resolve positionally: the editor
-// maintains anchor positions the way it maintains everything else, and this module only reads the
-// structure back out. Nothing here imports TipTap; it walks the same plain JSON `entryDocument.ts`
-// does.
+// Anchors, read back out of the parent's document that stores them
+// (ENTRY_MODEL.md#related-entries). The editor keeps their positions, so nothing here resolves one:
+// it only reads the structure, walking the same plain JSON `entryDocument.ts` does, with no TipTap.
 
 import type { AnchorKind, DocumentAnchor, NarrativeRelation } from '@/types/entry'
 

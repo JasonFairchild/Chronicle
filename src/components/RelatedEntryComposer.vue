@@ -1,20 +1,16 @@
 <script setup lang="ts">
+// The anchor-mode composer: the parent gaining provisional anchors beside the related entry written
+// in `EntryComposer`, sealed together (AUTHORING.md#drafts). The parent gets no fields, since an
+// anchor revision gains anchors and nothing else (PRODUCT.md#writing-related (§4.4)). Its own
+// component though `EntryDetailView` is its only host: the two halves, and how each reads when the
+// draft is read-only, are one unit apart from what that page shows.
+
 import { useId } from 'vue'
 
 import DocumentEditor from '@/components/DocumentEditor.vue'
 import EntryComposer from '@/components/EntryComposer.vue'
 import type { DraftSession } from '@/composables/useDraftSession'
 
-// The anchor-mode composer: the parent gaining provisional anchors on the left, the related
-// entry written in `EntryComposer` on the right, sealing atomically together (AUTHORING.md#drafts).
-// The parent gets no fields: an anchor revision gains the anchors and nothing else
-// (PRODUCT.md#writing-related (§4.4)).
-//
-// Its own component though `EntryDetailView` is its only host: the two halves, and how each reads
-// when the draft is read-only, are one unit apart from that page's choice of what to show.
-//
-// Deliberately holds no session of its own: whoever opens one decides whether it is beginning
-// (`session.begin`) or resuming (`session.resume`), and owns what happens after it is sealed.
 defineProps<{
   session: DraftSession
   /** The parent's title, or its dateline when it has none. */

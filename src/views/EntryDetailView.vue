@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// One entry's page: the entry as it stands, where it's also revised or related to, in place. A
+// connection, a whole entry of its own, is written on a page of its own (`NewConnectionView`).
+
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
@@ -232,7 +235,6 @@ onMounted(() => {
   void loadEntry(props.id)
 })
 
-/** Connections get the full entry model (title, dates, rich content), so they're a whole screen. */
 function goToNewConnection(): void {
   void router.push({ name: 'new-connection', params: { id: props.id } })
 }

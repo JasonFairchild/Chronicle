@@ -1,3 +1,6 @@
+// Frames for a mark set (AUTHORING.md#mark-sets): what changed between one mark's document
+// and the next, built once from the raw log and viewed without it.
+
 import { ChangeSet } from '@tiptap/pm/changeset'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import {
@@ -14,9 +17,6 @@ import type { AuthoringMark } from '@/domain/marks'
 import type { FrameChange, MarkFrame, MarkSet } from '@/types/markSet'
 
 import { applySteps, replayDocument, type ReplayLog } from './replay'
-
-// Frames for a mark set (AUTHORING.md#mark-sets): what changed between one mark's document
-// and the next, built once from the raw log and viewed without it.
 
 /** Whether `step` turns `before` into exactly `after`: each frame's build-time check. */
 export type NetStepCheck = (step: Step, before: ProseMirrorNode, after: ProseMirrorNode) => boolean

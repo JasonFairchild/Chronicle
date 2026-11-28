@@ -1,10 +1,11 @@
 <script setup lang="ts">
+// A plain list for now; what the timeline is meant to become is PRODUCT.md#timeline-views (§5.6).
+
 import { onMounted } from 'vue'
 
 import EntryList from '@/components/EntryList.vue'
 import { useEntriesStore } from '@/stores/entriesStore'
 
-// A plain list for now; what the timeline is meant to become is PRODUCT.md#timeline-views (§5.6).
 const store = useEntriesStore()
 
 onMounted(() => {

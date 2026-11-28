@@ -1,3 +1,8 @@
+// The guard every editor runs (ENTRY_MODEL.md#revising-vs-relating). It judges outcomes, not steps,
+// since predicting an anchor's fate from a step's positions guesses wrong wherever a step does
+// nothing. Only anchor mode's typing rule reads steps: the guard runs before the marker, so freshly
+// typed text isn't wording yet, and an outcome can't tell it from the parent's.
+
 import { isHistoryTransaction } from '@tiptap/pm/history'
 import type { Node as ProseMirrorNode, Slice } from '@tiptap/pm/model'
 import type { Transaction } from '@tiptap/pm/state'
@@ -7,16 +12,6 @@ import { ANCHOR_WORDING_MARK } from '@/domain/entryDocument'
 
 import { ANCHOR_EDIT_META } from './anchorCommands'
 import { anchorIndex } from './anchorIndex'
-
-// The guard on every editor's document (ENTRY_MODEL.md#revising-vs-relating): a related
-// entry never changes its parent's words, and a sealed anchor never changes at all. Pure, so a bare
-// `EditorState` proves it.
-//
-// It judges outcomes, not steps: each sealed anchor, found by id, must look exactly as it did when
-// the editor opened. Predicting that from a step's positions means settling which steps have a
-// range, whether an edge is inside, and how an anchor's pieces join, and still guessing wrong where
-// a step does nothing. Only anchor mode's typing rule reads steps, since the guard runs before the
-// marker: freshly typed text isn't wording yet, so the outcome can't tell it from the parent's.
 
 /** Each sealed anchor by id, as its text, its marks, and the blocks around it. */
 export type SealedAnchors = ReadonlyMap<string, Slice>

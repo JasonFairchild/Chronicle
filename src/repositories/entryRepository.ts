@@ -1,5 +1,9 @@
 import type { CreateEntryInput, Entry } from '@/types/entry'
 
+/**
+ * Entries as stored: written, never rewritten or deleted, which is what lets any past state be
+ * folded back out. Any backend must pass `entryRepository.contract.ts`.
+ */
 export interface EntryRepository {
   /**
    * Writes several entries as one unit: either all of them land or none do.

@@ -1,12 +1,9 @@
 <script setup lang="ts">
-// Anchor mode's controls, as a floating menu built on TipTap's `BubbleMenu`, so positioning and
-// show/hide timing come from the library rather than being reinvented here.
-//
-// Read off the editor's state on every render, never remembered between clicks. Over a selection
-// it offers Highlight and Strike; with the caret on an anchor this session placed, that anchor's
-// kind pressed, and Remove. A bare insertion has no kind to switch. `applyAnchorKind`
-// (`editor/anchorCommands.ts`) decides what a kind button does, which keeps anchors exclusive
-// (PRODUCT.md#writing-related (§4.4)).
+// Anchor mode's controls, on TipTap's `BubbleMenu`, so positioning and show/hide timing come from
+// the library. Read off the editor's state on every render, never remembered between clicks.
+// `applyAnchorKind` (`anchorCommands.ts`) decides what a kind button does, which keeps anchors
+// exclusive (PRODUCT.md#writing-related (§4.4)).
+
 import { Highlighter, type LucideIcon, Strikethrough, Trash2 } from '@lucide/vue'
 import { type EditorState, TextSelection } from '@tiptap/pm/state'
 import type { Editor } from '@tiptap/vue-3'

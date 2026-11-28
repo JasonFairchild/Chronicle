@@ -2,9 +2,6 @@ import { describe, expect, it } from 'vitest'
 
 import { OpfsMediaRepository } from '@/repositories/opfsMediaRepository'
 
-// OPFS only exists in a real browser, so this adapter is proven here and nowhere else. No contract
-// suite: no second media backend is planned.
-
 /** A one-pixel PNG, small enough to read at a glance and real enough to keep its type. */
 function pngBlob(): Blob {
   const bytes = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])

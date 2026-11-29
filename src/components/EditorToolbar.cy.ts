@@ -45,8 +45,8 @@ describe('EditorToolbar', () => {
   })
 
   /**
-   * The toolbar over an editor attached after it, as `DocumentEditor` lays them out, with a Title
-   * field before it to Tab from, as `EntryComposer` has.
+   * The toolbar over an editor attached after it, as `DocumentEditor.vue` lays them out, with a Title
+   * field before it to Tab from, as `EntryComposer.vue` has.
    */
   function mountToolbar(
     content: EntryDocument = plainTextDocument(''),

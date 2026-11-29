@@ -64,7 +64,7 @@ function focusAnchor(editor: Editor, anchorId: string): boolean {
 const ANCHOR_ANNOUNCE_META = 'chronicleAnchorAnnounce'
 
 /**
- * Attaches what the polite live region in `DocumentEditor` announces after an anchor command runs.
+ * Attaches what the polite live region in `DocumentEditor.vue` announces after an anchor command runs.
  * Carried on the transaction's own meta rather than returned from the command, so it reaches
  * `onUpdate` — the one place both a button click and a keyboard shortcut (`extensions.ts`) end up —
  * however the command was invoked.
@@ -163,7 +163,7 @@ function setAnchorKind(editor: Editor, anchorId: string, kind: AnchorKind): bool
 }
 
 /**
- * Highlight or Strike, from `AnchorMenu` or its shortcuts: marks a selection (`markAnchor`), or
+ * Highlight or Strike, from `AnchorMenu.vue` or its shortcuts: marks a selection (`markAnchor`), or
  * switches the kind of the session's own anchor at the caret. False when there's nothing to act on,
  * so a shortcut falls through.
  */

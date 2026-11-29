@@ -25,7 +25,7 @@ function fieldsOf(entry: DraftSnapshot['entry']): DraftFields {
 /**
  * One single-document draft session: begin or resume it, mirror an editor's changes into it, seal
  * or discard it. Every composer needs the same shape — content mirrored into a local ref, a saving
- * flag, `DocumentEditor`'s `@change` forwarded, save and discard wrapped the same way — and holding
+ * flag, `DocumentEditor.vue`'s `@change` forwarded, save and discard wrapped the same way — and holding
  * it once is what keeps a resumed session identical to a fresh one.
  *
  * Deliberately manages no error ref of its own: `save()` and `discard()` propagate a real failure
@@ -55,7 +55,7 @@ export function useDraftSession() {
   const parentContent = ref('')
   /**
    * The document of the version `Draft.parent.base_version_id` names, never reassigned while the
-   * session runs. Seeds `DocumentEditor`'s `anchor-base-content` on a resume, so an anchor placed
+   * session runs. Seeds `DocumentEditor.vue`'s `anchor-base-content` on a resume, so an anchor placed
    * before a reload still reads as this session's own rather than as an earlier related entry's.
    */
   const parentBaseContent = ref('')
@@ -117,7 +117,7 @@ export function useDraftSession() {
   const reloads = ref(0)
   /**
    * What an editor showing this session is keyed on. It changes when the draft is reloaded from
-   * disk under it, or turns read-only: `DocumentEditor` reads its content and whether it can be
+   * disk under it, or turns read-only: `DocumentEditor.vue` reads its content and whether it can be
    * typed in once, on mount, so a remount is the swap.
    */
   const editorKey = computed(
@@ -226,7 +226,7 @@ export function useDraftSession() {
     },
   )
 
-  /** Forwards one `DocumentEditor` change into the session. */
+  /** Forwards one `DocumentEditor.vue` change into the session. */
   function handleChange(change: DraftChange): void {
     if (!sessionId.value) return
 

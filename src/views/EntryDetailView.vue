@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // One entry's page: the entry as it stands, where it's also revised or related to, in place. A
-// connection, a whole entry of its own, is written on a page of its own (`NewConnectionView`).
+// connection, a whole entry of its own, is written on a page of its own (`NewConnectionView.vue`).
 
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'

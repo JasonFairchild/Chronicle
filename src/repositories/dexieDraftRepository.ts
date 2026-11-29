@@ -110,8 +110,8 @@ export class DexieDraftRepository implements DraftRepository {
   ): Promise<Entry[]> {
     const { drafts, draftEvents, entries } = this.db
 
-    // `createMany` opens its own transaction on `entries`, which joins this one. The draft goes
-    // first, so an entry the write refuses rolls its deletion back too.
+    // `DexieEntryRepository.createMany` opens its own transaction on `entries`, which joins this
+    // one. The draft goes first, so an entry the write refuses rolls its deletion back too.
     return this.db.transaction('rw', [drafts, draftEvents, entries], async () => {
       assertFollows(await drafts.get(sessionId), follows) // `delete` takes a row already gone.
       await this.delete(sessionId, follows)

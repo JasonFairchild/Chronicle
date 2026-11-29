@@ -192,9 +192,9 @@ export function buildFrames(
 }
 
 /**
- * The document at each frame, rebuilt from `base_content` by applying each frame's net change in
- * turn: one step per mark, not the raw log's thousands. Stops where a step no longer applies, as
- * replay does.
+ * The document at each frame, rebuilt from `MarkSet.base_content` by applying each frame's net
+ * change in turn: one step per mark, not the raw log's thousands. Stops where a step no longer
+ * applies, as replay does.
  */
 export function documentsFromFrames(
   set: Pick<MarkSet, 'base_content' | 'frames'>,

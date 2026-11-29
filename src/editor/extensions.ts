@@ -61,8 +61,8 @@ const MediaImage = Node.create({
  * overrides a mark type's default of excluding itself — without it, adding this mark somewhere would
  * silently strip any *other* anchor's mark already sitting in that span, since ProseMirror treats
  * two marks of the same type as mutually exclusive regardless of their attrs. Anchors are kept from
- * actually overlapping at the command level instead (`markAnchor`, `anchorCommands.ts`). The unique
- * `anchorId` is what stops ProseMirror from merging adjacent anchors into one.
+ * actually overlapping at the command level instead (`markAnchor`). The unique `anchorId` is what
+ * stops ProseMirror from merging adjacent anchors into one.
  *
  * No color attribute: color is computed at render time (ENTRY_MODEL.md#color).
  *

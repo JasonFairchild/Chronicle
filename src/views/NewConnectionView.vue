@@ -15,7 +15,7 @@ import type { AggregatedEntry } from '@/types/entry'
 import { entryLabel, toErrorMessage } from '@/utils/format'
 
 const props = defineProps<{
-  /** The entry "Add connection" was clicked from — the edge's source (`parent_id`). */
+  /** The entry "Add connection" was clicked from — the edge's source (`Entry.parent_id`). */
   id: string
 }>()
 
@@ -66,7 +66,7 @@ onMounted(async () => {
 })
 
 /**
- * A connection structurally cannot exist without a destination (`target_id`), so the session only
+ * A connection structurally cannot exist without a destination (`Entry.target_id`), so the session only
  * begins once one is picked — the same gate "Create related entry" and "Revise entry" already put
  * in front of their own sessions before calling `begin`.
  */

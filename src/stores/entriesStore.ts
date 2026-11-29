@@ -100,7 +100,7 @@ function relatedInput(
 
 /**
  * An anchor-mode seal: a parent revision carrying the new anchors, plus the related entry
- * referencing them. Written in one `createMany`, the pair can never land half-written
+ * referencing them. Written in one `EntryRepository.createMany`, the pair can never land half-written
  * (AUTHORING.md#drafts).
  *
  * Whether it reads as an annotation or an update is derived from what was anchored rather than

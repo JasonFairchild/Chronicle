@@ -7,8 +7,8 @@ import type { MarkSet } from '@/types/markSet'
 /**
  * The row Dexie actually stores. `is_root` is a storage-only indexing helper and never appears
  * in the public `Entry` shape: IndexedDB cannot index a `null` property value, so a timeline root
- * (`relation_type === null`) has nothing `listRootEntries` could query directly. This numeric flag
- * is derived on write and stripped on every read.
+ * (`relation_type === null`) has nothing `DexieEntryRepository.listRootEntries` could query
+ * directly. This numeric flag is derived on write and stripped on every read.
  */
 export interface StoredEntry extends Entry {
   is_root: 0 | 1

@@ -39,7 +39,7 @@ It is independent of the review units: each commit stands alone, so a file's spe
   - EntryDetailView raising and lowering the width (its `relatedSession.isOpen` watch, and the reset in `onBeforeUnmount`) is that view's own code and is untested, so it gains a test in its pair.
   - Rejected: a browser host spec. The file has no lifecycle hooks and no browser API, and the spec would prove the plumbing while missing the view's behavior.
 - **`useDraftSession` needs no host.**
-  - It injects nothing and has no lifecycle hooks, and Pinia's `useStore` falls back to the active Pinia. Its `DocumentEditor` import is type-only.
+  - It injects nothing and has no lifecycle hooks, and Pinia's `useStore` falls back to the active Pinia. Its `DocumentEditor.vue` import is type-only.
   - Its watcher runs in an `effectScope`, stopped after each test. The watcher fires on the pre-flush queue, so tests `await nextTick()` after `adoptChangesElsewhere()`.
   - After driving `anotherTab()`, switch back to the first tab's Pinia, since `sealDraft` calls `useEntriesStore()` after an await.
 - **EntryList and TimelineView each get a small pair. EntryList's `emptyMessage` prop is dropped:**
@@ -104,14 +104,14 @@ When a commit changes how a test is written, not just what it proves, grep the o
    - **NewEntryView "keeps what was written, and says why, when the discard fails":** the words are still there after a failed discard. That is `handleDiscard` beginning only once `discard` resolves. Drop the alert wording, which is EntryComposer's.
    - **NewEntryView "reopens the draft it links to…":** that `?draft=` is resumed; its words are enough. Its title and dates move to commit 1.
    - **NewEntryView "shows a linked draft that will not reopen…":** no fresh draft over a read-only one, and one begins once it's discarded. The read-only reason moves to commit 1.
-   - **NewEntryView "offers a new entry once its draft is saved or discarded elsewhere":** the Start a new entry button, plus one check that the notice shows. This is the only proof the page mounts `DraftElsewhereNotice`, since commit 8 cuts App.flow's wording.
+   - **NewEntryView "offers a new entry once its draft is saved or discarded elsewhere":** the Start a new entry button, plus one check that the notice shows. This is the only proof the page mounts `DraftElsewhereNotice.vue`, since commit 8 cuts App.flow's wording.
    - **EntryDetailView:**
      - "keeps a revision open… when its save fails" and "turns a revision read-only… once its save is refused": what `saveRevision` itself does on a failure and on null.
      - "opens a revision it was linked to read-only…": the link resumes into the revision composer.
      - "reopens the related-entry draft… on both halves".
      - "revises one detail…".
      - "refuses a revision that changes nothing…".
-   - **EntryComposer "shows all of a draft that will not reopen…":** given a stub session (`reactive({...}) as DraftSession`, as `DraftElsewhereNotice`'s spec does) rather than a resumed unreadable draft.
+   - **EntryComposer "shows all of a draft that will not reopen…":** given a stub session (`reactive({...}) as DraftSession`, as `DraftElsewhereNotice.vue`'s spec does) rather than a resumed unreadable draft.
    - The NewEntryView conflict flow stays: it reads disk.
    - Verify: the unit spec, then the NewEntryView, EntryDetailView and EntryComposer browser and Cypress specs, component and flow.
 
@@ -121,22 +121,22 @@ When a commit changes how a test is written, not just what it proves, grep the o
    - EntryDetailView.flow "adds a related entry…": the About breadcrumb (38–41), unless it's the wait for the landing.
    - DraftsView.flow discard: "No drafts in progress." (46) becomes a `draftRepository` read, which no screen shows, waited on the `discardDraft` spy.
    - **Kept, after checking:**
-     - EntryDetailView.flow "Version 2 of 2" (179, 200): the wait before `listRevisions`.
+     - EntryDetailView.flow "Version 2 of 2" (179, 200): the wait before `EntryRepository.listRevisions`.
      - "frees the entry when the page is left…": the only end-to-end proof, and a cross-screen UI check.
    - Verify: `npm run test:browser -- .flow.` and `npm run cy:run -- --spec "src/**/*.flow.cy.ts"`.
 
-4. **`RelatedEntryComposer` pair**, on a real session begun or resumed for `new_related` on a seeded entry.
+4. **`RelatedEntryComposer.vue` pair**, on a real session begun or resumed for `new_related` on a seeded entry.
    - Tests:
      - two regions, "This entry" and "The related entry"
      - in anchor mode, the instructions and optional-marking hint show, and the parent editor is described by them
      - read-only: the parent is display-only with its anchors, with no instructions or hint
      - a parent edit reaches `session.handleParentChange` (spy)
      - Add entry and Discard reach `onSave` and `onDiscard`
-   - Closes a gap: the read-only state is covered today through `EntryComposer` alone.
+   - Closes a gap: the read-only state is covered today through `EntryComposer.vue` alone.
    - Cuts: EntryDetailView "shows the parent's own title in the anchor-mode composer" moves here, and the page keeps only that it opens the composer.
    - Verify: the new pair and the EntryDetailView pair.
 
-5. **`EntryDetailsFields` pair.**
+5. **`EntryDetailsFields.vue` pair.**
    - Tests:
      - each field shows its value
      - typing emits a whole new object with only that key changed (spy on `onUpdate:modelValue` in `attrs`)
@@ -174,7 +174,7 @@ When a commit changes how a test is written, not just what it proves, grep the o
      - The draft label at 141 is DraftsView's.
    - Verify: the new pair and the App.flow pair.
 
-9. **`AppLayout` pair, plus `dismiss` in `useStoragePersistence`'s own spec.**
+9. **`AppLayout.vue` pair, plus `dismiss` in `useStoragePersistence`'s own spec.**
    - `useStoragePersistence.test.ts` gains: a dismissal hides the notice and is remembered across a reload (it reads the key at import). It's untested today, and AppLayout's spec mustn't be its only proof.
    - AppLayout's tests:
      - the brand and three nav links by `href`
@@ -190,21 +190,21 @@ When a commit changes how a test is written, not just what it proves, grep the o
     - EntryDetailView's `mountDetail`, in both runners, provides a width ref through the mount's `global.provide`. The pair gains one test: that ref turns `'wide'` while the related composer is open, and back to `'normal'` after Discard and after unmount.
     - Verify: the new spec, and the AppLayout and EntryDetailView pairs.
 
-11. **`EntryList` and `TimelineView` pairs, and drop `emptyMessage`.**
+11. **`EntryList.vue` and `TimelineView.vue` pairs, and drop `emptyMessage`.**
     - EntryList: the empty text, and a card per entry in the order given.
     - TimelineView:
       - lists root entries once mounted
-      - says why a load failed, with `listRootEntries` stubbed to reject
+      - says why a load failed, with `EntryRepository.listRootEntries` stubbed to reject
     - The empty text is EntryList's, a child, so TimelineView doesn't assert it.
     - Source change: `loadRootEntries` rethrows, so `void store.loadRootEntries()` would leave an unhandled rejection that fails both runners. The call becomes `.catch(() => {})`, since `store.error` already says why, as DraftsView's `refresh` does.
     - Verify: both pairs.
 
-12. **`compareMarkSets` spec**, `src/types/markSet.test.ts`, mirroring `compareEntries` in `entry.test.ts`: by `created_at`, tied on `id`. The adapter spec hits the tie only by chance.
+12. **`compareMarkSets` spec**, `src/types/markSet.test.ts`, mirroring `compareEntries` in `entry.test.ts`: by `MarkSet.created_at`, tied on `id`. The adapter spec hits the tie only by chance.
     - Verify: the new spec.
 
 13. **Dropped: a media MIME helpers spec.** The helpers are private to `opfsMediaRepository.ts`, their one caller, and its spec proves a known type and the unknown fallback. Every known type round-tripping needs no case of its own: the reverse map is built from the forward one.
 
-14. **Route table spec**, `src/router/index.browser.test.ts`, in the browser since `createWebHistory` reads `window` at import, with a `.cy.ts` mirror if commit 8's earned its place. Uses `createTestRouter()`, and `await router.push(...)`, because `resolve()` doesn't follow redirects:
+14. **Route table spec**, `src/router/index.browser.test.ts`, in the browser since `createWebHistory` reads `window` at import, with a `.cy.ts` mirror if commit 8's earned its place. Uses `createTestRouter()`, and `await router.push(...)`, because `router.resolve()` doesn't follow redirects:
     - `/` lands on `new-entry`
     - `/entries/new` is `new-entry`, not an entry called "new"
     - `/entries/:id` passes `id` as a prop

@@ -3,8 +3,8 @@ import type { EntryRepository } from '@/repositories/entryRepository'
 import { createEntryInput, type Entry } from '@/types/entry'
 
 /**
- * An entry already on record, written through `createMany` as the app writes. `repository` defaults
- * to the composition root's, read at call time.
+ * An entry already on record, written through `EntryRepository.createMany` as the app writes.
+ * `repository` defaults to the composition root's, read at call time.
  */
 export async function seedEntry(
   input: Parameters<typeof createEntryInput>[0],

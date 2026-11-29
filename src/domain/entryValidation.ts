@@ -35,7 +35,7 @@ export function latestVersionOf(entryId: string, revisions: Entry[]): string {
  *
  * Structure only: nothing here has an opinion about content, which is the editor's business.
  *
- * Deliberately unchecked: that `parent_id` names an entry that already exists. A child arriving
+ * Deliberately unchecked: that `Entry.parent_id` names an entry that already exists. A child arriving
  * before its parent is a real state in a local-first app — an out-of-order import, a sync that
  * lands children first — and rejecting it would fail a write the model itself is fine with.
  */

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The anchor-mode composer: the parent gaining provisional anchors beside the related entry written
-// in `EntryComposer`, sealed together (AUTHORING.md#drafts). The parent gets no fields, since an
+// in `EntryComposer.vue`, sealed together (AUTHORING.md#drafts). The parent gets no fields, since an
 // anchor revision gains anchors and nothing else (PRODUCT.md#writing-related (§4.4)). Its own
-// component though `EntryDetailView` is its only host: the two halves, and how each reads when the
+// component though `EntryDetailView.vue` is its only host: the two halves, and how each reads when the
 // draft is read-only, are one unit apart from what that page shows.
 
 import { useId } from 'vue'
@@ -18,7 +18,7 @@ defineProps<{
   /** False for a dateline, which is muted so it never reads as a title. */
   parentTitled: boolean
   parentMetaLine: string
-  /** Awaited by `EntryComposer`, which says why one fails. */
+  /** Awaited by `EntryComposer.vue`, which says why one fails. */
   onSave: () => Promise<void> | void
   onDiscard: () => Promise<unknown> | void
 }>()
@@ -32,7 +32,7 @@ const instructionsId = useId()
   <div class="grid gap-6 lg:grid-cols-2">
     <section :aria-labelledby="parentLabelId">
       <h2 :id="parentLabelId" class="mb-2 text-sm font-medium">This entry</h2>
-      <!-- Spaced as `EntryComposer` spaces its Title field and editor, so the columns line up. -->
+      <!-- Spaced as `EntryComposer.vue` spaces its Title field and editor, so the columns line up. -->
       <div class="space-y-3">
         <div>
           <p class="text-xl" :class="parentTitled ? 'font-bold' : 'text-[var(--color-text-muted)]'">

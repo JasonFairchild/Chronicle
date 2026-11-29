@@ -114,7 +114,7 @@ const editor = useEditor({
         ? { role: 'none' } // Over TipTap's default "textbox": there's nothing here to type into.
         : { role: 'textbox', 'aria-multiline': 'true', 'aria-label': props.label }),
       // The anchor-mode modifier keeps the selection visibly painted even once focus leaves the
-      // editor for a menu control — see the `::selection` rule below, and `AnchorMenu`'s own
+      // editor for a menu control — see the `::selection` rule below, and `AnchorMenu.vue`'s own
       // `shouldShow` override for the analogous problem on the menu's own side.
       class: props.displayOnly
         ? 'chronicle-document'
@@ -349,7 +349,7 @@ defineExpose({ focus })
 
 /*
   A visible ring wherever the browser's own outline was suppressed for layout reasons. Kept off
-  `outline-none` at rest so a mouse click never shows one, matching `EditorToolbar`'s buttons.
+  `outline-none` at rest so a mouse click never shows one, matching `EditorToolbar.vue`'s buttons.
 */
 :deep(.chronicle-document:focus-visible) {
   outline: 2px solid var(--color-focus-ring);
@@ -358,7 +358,7 @@ defineExpose({ focus })
 }
 
 /*
-  Keeps the marked passage visibly selected even once focus moves to `AnchorMenu`'s own controls —
+  Keeps the marked passage visibly selected even once focus moves to `AnchorMenu.vue`'s own controls —
   browsers otherwise dim or drop the painted selection the moment a contenteditable loses focus,
   which would leave a keyboard user unable to see what a Highlight or Strike click is about to act
   on. Unconditional on focus state, so it applies the same whether the mouse or the keyboard placed
@@ -378,12 +378,12 @@ defineExpose({ focus })
 }
 
 /*
-  Anchor mode's decorations (`anchorModeDecorations`, `anchorCommands.ts`). Wording the session
-  placed tints on hover, as something a click returns to. The wording at the caret is outlined as
-  an open box, and a passage at the caret with no wording yet shows a placeholder box. Each box
-  stands a margin clear of the passage, so its outline never crosses the passage's last letter, and
-  the open box is padded on its end side, clear of the wording's. The caret is left where
-  ProseMirror draws it, at a box's edge rather than inside it.
+  Anchor mode's decorations (`anchorModeDecorations`). Wording the session placed tints on hover,
+  as something a click returns to. The wording at the caret is outlined as an open box, and a
+  passage at the caret with no wording yet shows a placeholder box. Each box stands a margin clear
+  of the passage, so its outline never crosses the passage's last letter, and the open box is
+  padded on its end side, clear of the wording's. The caret is left where ProseMirror draws it, at
+  a box's edge rather than inside it.
 */
 :deep(.chronicle-anchor-wording--editable:hover) {
   background-color: color-mix(in srgb, var(--color-anchor-insert) 15%, transparent);

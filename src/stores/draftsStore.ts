@@ -126,7 +126,7 @@ function open(draft: Draft): ActiveSession {
  * it on every keystroke would clone the entire log each time.
  *
  * Always fresh documents, never the snapshot's by reference, so a draft already handed to an
- * in-flight `save()` can't be mutated out from under it.
+ * in-flight `DraftRepository.save()` can't be mutated out from under it.
  */
 function materialize(entry: ActiveSession): Draft {
   return withEvents(entry.draft, {
@@ -150,9 +150,9 @@ function startingDocument(entry: AggregatedEntry): Omit<DraftDocument, 'events'>
 
 /**
  * A new session's snapshot. Revising starts from a copy of the current version, so whatever the
- * writer leaves alone saves unchanged. Each `base_version_id` names the version its document starts
- * from and never moves: that version is what a trace replays from, and for the parent also what
- * `anchorsPlacedSince` diffs against.
+ * writer leaves alone saves unchanged. Each `DraftDocument.base_version_id` names the version its
+ * document starts from and never moves: that version is what a trace replays from, and for the
+ * parent also what `anchorsPlacedSince` diffs against.
  */
 function startingSnapshot(
   start: BeginDraftInput,

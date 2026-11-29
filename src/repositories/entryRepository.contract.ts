@@ -54,7 +54,7 @@ export function runEntryRepositoryContract(
     })
 
     it('lists root entries newest first without needing timestamps to differ', async () => {
-      // Created back to back, so `created_at` is very likely identical. Ordering holds anyway
+      // Created back to back, so `Entry.created_at` is very likely identical. Ordering holds anyway
       // because ids are time-ordered and break the tie.
       await seedEntry({ content: 'First' }, repository)
       await seedEntry({ content: 'Second' }, repository)

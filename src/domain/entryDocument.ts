@@ -181,7 +181,7 @@ function anchorKey(anchors: DocumentAnchor[]): string {
 
 /**
  * Compares two documents along the three axes a change's signals are read from, in one pass so
- * `DocumentEditor` never has to re-walk the document per signal.
+ * `DocumentEditor.vue` never has to re-walk the document per signal.
  *
  * Deliberately a comparison of outcomes rather than a list of editor operations. Marks arrive as
  * `addMark`/`removeMark`, but alignment and spacing arrive as attribute steps, wrapping a paragraph

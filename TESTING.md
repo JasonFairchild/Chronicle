@@ -80,13 +80,13 @@ Where each level's specs live, and how each is written. Which level a test belon
 
 They mount the component under test. Storage runs for real beneath it, but the spec treats it as an out-of-scope backend, the way a spec with request intercepts treats a server:
 
-- **Seed it** through the repository interface before mounting, with what the component needs. Entries go in with `seedEntry` (`src/testing/`), through `createMany` as the app writes them.
+- **Seed it** through the repository interface before mounting, with what the component needs. Entries go in with `seedEntry` (`src/testing/`), through `EntryRepository.createMany` as the app writes them.
 - **Fail it** by stubbing one repository method to reject, as an intercept would answer with a 500, when what the screen shows for a failure is the point.
-- <a id="never-read-back"></a>**Never read it back.** If a spec needs storage to see a result, first ask whether the screen should show it; what reached storage is a flow's to check. The exception is a unit whose job is storing, such as `useMedia`, or `EditorToolbar` storing an attached image: what it stores is its output, so its spec reads it back.
+- <a id="never-read-back"></a>**Never read it back.** If a spec needs storage to see a result, first ask whether the screen should show it; what reached storage is a flow's to check. The exception is a unit whose job is storing, such as `useMedia`, or `EditorToolbar.vue` storing an attached image: what it stores is its output, so its spec reads it back.
 
 ### <a id="flow-specs"></a>Flow specs
 
-They mount `App` at a route and walk one path per user goal, across as many screens as it takes, checking where it ends — the saved entry on its page, a draft kept when the page is left. A flow sits beside the view its route starts on, whatever screens it passes through: a flow from `/entries/new` lives in `NewEntryView.flow.cy.ts`, and `App`'s own flows — tab return, flushing on leave — beside `App.vue`.
+They mount `App.vue` at a route and walk one path per user goal, across as many screens as it takes, checking where it ends — the saved entry on its page, a draft kept when the page is left. A flow sits beside the view its route starts on, whatever screens it passes through: a flow from `/entries/new` lives in `NewEntryView.flow.cy.ts`, and `App.vue`'s own flows — tab return, flushing on leave — beside `App.vue`.
 
 Arrange through the repository interface, so a flow doesn't depend on which backend is real, and read it only for what no screen can show: nothing left on disk, the original row untouched, a trace that has no view yet. A repository read doesn't retry, so wait for the write to land first: on what the screen shows once it has, or, where the screen shows nothing, on a spied call whose promise settles then, rather than a polling helper of your own. A draft session let go (the page left, a change of entry), say, calls `drafts.abandonDraft`, which resolves once its flush has landed.
 

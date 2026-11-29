@@ -93,7 +93,15 @@ Open [http://localhost:5173](http://localhost:5173).
 
 To run only the flow specs: `npm run cy:run -- --spec "src/**/*.flow.cy.ts"`, or `npm run test:browser -- .flow.`
 
-The citation hover (`tools/citation-hover/`) underlines each citation in VS Code: hover it to see what it cites, and open that with Ctrl+click, F12, or Alt+F12 to peek. A cited heading or rule is underlined dotted, and hovering it lists what cites it; a CodeLens above it counts its citers, and clicking it opens them in a peek list, as "N references" does on code. A code span naming a repo file, by its path or a name only one file has, is underlined and opens the same way, its hover showing the file's opening. Install it with `npm run hover:package`, then in VS Code's Extensions tab, near the top, click **…** ("Views and More Actions...") › **Install from VSIX…** on `node_modules/.tmp/citation-hover.vsix`. It runs the repo's own resolver, so a change there needs only **Developer: Reload Window**; a change to the extension needs packaging again.
+The citation hover (`tools/citation-hover/`) makes citations navigable in VS Code:
+
+- **Citations** are underlined. Hover one to see what it cites; open that with Ctrl+click or F12, or peek with Alt+F12.
+- **A cited heading or rule** is underlined dotted, and hovering it lists what cites it. A CodeLens above it counts its citers in docs and in comments, and clicking it opens them in a peek list, as "N references" does on code.
+- **A code span naming a repo file** opens the same way, and its hover shows the file's opening. It can name the file by its path, or by a name with its extension that only one file has.
+- **A code span naming a declaration** (`reconstructEntryState`, `Container.member`) opens the same way, and its hover shows what hovering the declaration itself would, TypeScript's signature and note included. A cited declaration gets the same CodeLens and citer list.
+- **Problems show as you type.** A citation the check would fail is marked as an error. The check's two comparisons against git HEAD don't run here; pre-commit runs them. A backticked name that could mean several declarations is marked as information, with a quick fix for each way to write it that names just one.
+
+To install it, run `npm run hover:package`, then in VS Code's Extensions tab, near the top, click **…** ("Views and More Actions...") › **Install from VSIX…** on `node_modules/.tmp/citation-hover.vsix`. It runs the repo's own resolver, so a change there needs only **Developer: Reload Window**; a change to the extension needs packaging again.
 
 ## Git hooks
 

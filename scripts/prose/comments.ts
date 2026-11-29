@@ -27,7 +27,8 @@ export interface Comment {
   ownLine: boolean
 }
 
-const scriptKinds: Record<string, ts.ScriptKind> = {
+/** How TypeScript's parser reads each kind of file this reads as code. */
+export const scriptKinds: Record<string, ts.ScriptKind> = {
   '.ts': ts.ScriptKind.TS,
   '.vue': ts.ScriptKind.TS,
   '.js': ts.ScriptKind.JS,
@@ -35,6 +36,18 @@ const scriptKinds: Record<string, ts.ScriptKind> = {
   '.cjs': ts.ScriptKind.JS,
   '.json': ts.ScriptKind.JSON,
   '.jsonc': ts.ScriptKind.JSON,
+}
+
+/** A `.vue` file's scripts, with the rest blanked so each offset is still the file's. */
+export function vueScript(text: string): string {
+  const { descriptor } = parse(text)
+  let masked = text.replace(/[^\n]/g, ' ')
+  for (const block of [descriptor.script, descriptor.scriptSetup]) {
+    if (!block) continue
+    const { start, end } = block.loc
+    masked = masked.slice(0, start.offset) + block.content + masked.slice(end.offset)
+  }
+  return masked
 }
 
 /** Every comment TypeScript finds beside a token, in order, with runs of `//` lines joined. */
@@ -87,16 +100,10 @@ interface TemplateNode {
 
 const templateComment = 3 // Vue's NodeTypes.COMMENT, which compiler-sfc doesn't re-export
 
-/** A `.vue` file's template and style comments, and its script's read with the rest blanked. */
+/** A `.vue` file's template and style comments, and its script's. */
 function vueComments(text: string): Comment[] {
   const { descriptor } = parse(text)
-  let masked = text.replace(/[^\n]/g, ' ')
-  for (const block of [descriptor.script, descriptor.scriptSetup]) {
-    if (!block) continue
-    const { start, end } = block.loc
-    masked = masked.slice(0, start.offset) + block.content + masked.slice(end.offset)
-  }
-  const found = comments(masked, ts.ScriptKind.TS)
+  const found = comments(vueScript(text), ts.ScriptKind.TS)
   const visit = ({ type, loc, children = [] }: TemplateNode) => {
     if (type === templateComment) {
       const { line, column } = loc.start

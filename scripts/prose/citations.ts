@@ -1,10 +1,11 @@
 // Finds and resolves the citations between docs, skills and code comments, and the repo files
-// their code spans name.
+// and declarations their code spans name.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
 
 import { type Comment, fileComments, type Place, placeAt } from './comments.ts'
+import { type Declaration, fileDeclarations } from './declarations.ts'
 
 export type { Place }
 
@@ -64,7 +65,8 @@ interface Passage {
   hoverNote: boolean
 }
 
-export interface Problem {
+/** A problem the check reports, spanning the citation or lead it's about, so an editor can mark it. */
+export interface Problem extends Span {
   kind:
     | 'dangling'
     | 'stale number'
@@ -74,8 +76,8 @@ export interface Problem {
     | 'prose citation'
     | 'no id'
     | 'ambiguous'
+    | 'name gone'
   file: string
-  line: number
   detail: string
 }
 
@@ -232,6 +234,15 @@ function passageCitations(file: string, passage: Passage, names: string[]): Cita
   return found
 }
 
+/** A declaration, with the path of the file it's in. */
+export interface Declared extends Declaration {
+  path: string
+}
+
+/** A file's declarations, each with its path. */
+const declarationsOf = (path: string, text: string): Declared[] =>
+  (fileDeclarations(path, text) ?? []).map((d) => ({ path, ...d }))
+
 /** What a code span holds, and where. */
 interface CodeSpan extends Span {
   text: string
@@ -252,10 +263,19 @@ function passageCodeSpans(passage: Passage): CodeSpan[] {
 /** What each file holds as found, by path, with the text and docs' names it came from. */
 const found = new Map<
   string,
-  { text: string; names: string; citations: Citation[]; codeSpans: CodeSpan[] }
+  {
+    text: string
+    names: string
+    citations: Citation[]
+    codeSpans: CodeSpan[]
+    declarations: Declared[]
+  }
 >()
 
-/** A file's citations unresolved and its code spans, read again only once its text or the docs' names change. */
+/**
+ * A file's citations unresolved, its code spans and its declarations, read again only once its
+ * text or the docs' names change.
+ */
 function foundIn(path: string, text: string, names: string[]) {
   // A doc added or gone changes what reads as a citation, in every file.
   const key = names.join('|')
@@ -263,7 +283,9 @@ function foundIn(path: string, text: string, names: string[]) {
   if (kept?.text === text && kept.names === key) return kept
   const each = passages(path, text)
   const citations = each.flatMap((p) => passageCitations(path, p, names))
-  const parsed = { text, names: key, citations, codeSpans: each.flatMap(passageCodeSpans) }
+  const declarations = declarationsOf(path, text)
+  const codeSpans = each.flatMap(passageCodeSpans)
+  const parsed = { text, names: key, citations, codeSpans, declarations }
   found.set(path, parsed)
   return parsed
 }
@@ -305,9 +327,134 @@ function resolvedCitations(path: string, text: string, docs: Map<string, Doc>): 
   return cited
 }
 
+function byNameOf(declared: Iterable<Declared>) {
+  const byName = new Map<string, Declared[]>()
+  for (const d of declared) {
+    const same = byName.get(d.name)
+    if (same) same.push(d)
+    else byName.set(d.name, [d])
+  }
+  return byName
+}
+
+const declarationsByName = (files: Map<string, string>, names: string[]) =>
+  byNameOf(
+    [...files]
+      .filter(([path]) => citable(path))
+      .flatMap(([path, text]) => foundIn(path, text, names).declarations),
+  )
+
+/** The text of each code span in one version of a file. */
+const spansIn = (path: string, text: string) =>
+  passages(path, text)
+    .flatMap(passageCodeSpans)
+    .map((s) => s.text)
+
+/** What a code span names: one declaration, or the several it could mean. */
+interface Naming {
+  declaration?: Declared
+  ambiguous: Declared[]
+  /** Whether its prefix is a call site's variable rather than a container or file name. */
+  prefixIsVariable: boolean
+}
+
+/** Kinds `name()` can't mean. */
+const uncallable = new Set<Declared['kind']>([
+  'property',
+  'interface',
+  'type',
+  'enum',
+  'enumMember',
+])
+
+const stemOf = (path: string) => basename(path, extname(path))
+
+const onlyOne = <T>(list: T[]) => (list.length === 1 ? list[0] : undefined)
+
+/**
+ * What a code span in file `from` names, as `name`, `name()` or `Prefix.name`: the only declaration
+ * by that name, else the only one in `from`, as a comment's own scope reads it, else the only one
+ * exported. A prefix is the declaration's container or its file's name; any other is a call site's
+ * variable, as `drafts.addMark`, so the member alone is named, among exports.
+ */
+function naming(text: string, from: string, byName: Map<string, Declared[]>): Naming | undefined {
+  const named = /^(?:([A-Za-z_$][\w$]*)\.)?([A-Za-z_$][\w$]*)(\(\))?$/.exec(text)
+  if (!named) return undefined
+  const [, prefix, name, call] = named
+  const byIt = byName.get(name) ?? []
+  const inPrefix = byIt.filter((d) => d.container === prefix || stemOf(d.path) === prefix)
+  const prefixIsVariable = !!prefix && !inPrefix.length
+  // A variable reaches another file's declaration only if it's exported, so `router.resolve()` isn't ours.
+  const scope = prefixIsVariable ? byIt.filter((d) => d.exported) : prefix ? inPrefix : byIt
+  const all = scope.filter((d) => !call || !uncallable.has(d.kind))
+  const exported = all.filter((d) => d.exported)
+  // A plain word is mostly a parameter or prose's own, as `doc` or `root`, so it needs a module's export.
+  if ((!prefix || prefixIsVariable) && !call && /^[a-z]+$/.test(name)) {
+    const declaration = onlyOne(exported.filter((d) => !d.container))
+    return { declaration, ambiguous: [], prefixIsVariable }
+  }
+  const declaration =
+    onlyOne(all) ?? onlyOne(all.filter((d) => d.path === from)) ?? onlyOne(exported)
+  return { declaration, ambiguous: declaration ? [] : all, prefixIsVariable }
+}
+
+/**
+ * The one path a code span names: itself, or the only one ending in it. Its extension is always
+ * written, a component's too, so a file reads apart from a bare name, which is a declaration's.
+ */
+function linkedPath(name: string, paths: Set<string>): string | undefined {
+  if (paths.has(name)) return name
+  const ends = [...paths].filter((p) => p.endsWith(`/${name}`))
+  return ends.length === 1 ? ends[0] : undefined
+}
+
+/**
+ * Each code span its file held at HEAD that named a declaration or a citable file there and doesn't
+ * now, so a rename or removal in code can't unlink a doc's name unseen. A span new to its file is
+ * trusted, as its writer just wrote it.
+ */
+function goneNames(files: Map<string, string>, gitHead: Map<string, string>, names: string[]) {
+  const byName = declarationsByName(files, names)
+  // Parsed apart from the cache, which keeps one text a path and would churn between the two.
+  const headByName = byNameOf([...gitHead].flatMap(([path, text]) => declarationsOf(path, text)))
+  const headPaths = new Set(gitHead.keys())
+  const paths = new Set(files.keys())
+  const problems: Problem[] = []
+  for (const [path, text] of files) {
+    if (!citable(path)) continue
+    const head = gitHead.get(path) ?? ''
+    // Per span, not per line: a doc's paragraph is one line, so one edit would trust all of it.
+    const held = head === text ? undefined : new Set(spansIn(path, head))
+    for (const { text: span, start, end } of foundIn(path, text, names).codeSpans) {
+      if (held && !held.has(span)) continue
+      const gone = (was: string, now: string) => {
+        const detail = `\`${span}\` named ${was} at HEAD, and ${now}`
+        problems.push({ kind: 'name gone', file: path, start, end, detail })
+      }
+      const was = naming(span, path, headByName)
+      const now = naming(span, path, byName)
+      const d = was?.declaration
+      if (d) {
+        const named = `${d.container ? `${d.container}.` : ''}${d.name} in ${d.path}`
+        if (now?.ambiguous.length) gone(named, 'could name several now')
+        else if (!now?.declaration) gone(named, 'names nothing now')
+        // Its prefix gone, the member still links, as a call site's, to whichever export has its name.
+        else if (!was.prefixIsVariable && now.prefixIsVariable)
+          gone(named, `\`${span.split('.')[0]}\` names nothing now`)
+      }
+      const wasFile = linkedPath(span, headPaths)
+      const several = [...paths].some((p) => p.endsWith(`/${span}`))
+      if (wasFile && !linkedPath(span, paths))
+        gone(wasFile, several ? 'could name several now' : 'names nothing now')
+    }
+  }
+  return problems
+}
+
 /**
  * Every citation's problems across a repo, given as relative `/`-separated path → text, with its
- * docs as committed at git HEAD in `gitHead`, which tells a short citation a renumber left behind.
+ * files as committed at git HEAD in `gitHead`, which tells a short citation a renumber left behind
+ * and a code span a change to the code left behind.
  */
 export function checkCitations(
   files: Map<string, string>,
@@ -325,7 +472,8 @@ export function checkCitations(
         report.problems.push({
           kind: 'duplicate id',
           file: path,
-          line: t.line,
+          start: { line: t.line, column: t.leadStart },
+          end: { line: t.line, column: t.leadEnd },
           detail: `${t.id}, also on line ${first}`,
         })
       else seen.set(t.id!, t.line)
@@ -343,7 +491,8 @@ export function checkCitations(
       const problem = (kind: Problem['kind'], detail: string) => ({
         kind,
         file: path,
-        line: c.line,
+        start: { line: c.line, column: c.column },
+        end: c.end,
         detail,
       })
       const { target } = c
@@ -399,6 +548,7 @@ export function checkCitations(
       else landed.set(key, c.line)
     }
   }
+  report.problems.push(...goneNames(files, gitHead, docNames(docs)))
   return report
 }
 
@@ -473,10 +623,53 @@ export function citationSpans(files: Map<string, string>, path: string): Span[] 
   return foundIn(path, files.get(path) ?? '', names).citations.map(spanOf)
 }
 
-/** Where a cited heading's or rule's lead sits, and each place that cites it. */
+/** Where a cited heading's or rule's lead sits, or a cited declaration's name, and each place that cites it. */
 export interface Citers {
   lead: Span
   citers: ({ file: string; raw: string } & Span)[]
+}
+
+/** Every code span in a repo, each with what it names. */
+const everyCodeSpan = (
+  files: Map<string, string>,
+  names: string[],
+  byName: Map<string, Declared[]>,
+) =>
+  [...files]
+    .filter(([file]) => citable(file))
+    .flatMap(([file, text]) =>
+      foundIn(file, text, names).codeSpans.map((span) => ({
+        file,
+        span,
+        named: naming(span.text, file, byName),
+      })),
+    )
+
+/** The part of a code span that links. */
+const past = ({ text, start, end }: CodeSpan, { prefixIsVariable }: Naming): Span => ({
+  start: {
+    line: start.line,
+    column: start.column + (prefixIsVariable ? text.indexOf('.') + 1 : 0),
+  },
+  end,
+})
+
+/** Each declaration in a code file that a code span names, with its name as lead and those spans as citers. */
+function declarationCiters(files: Map<string, string>, docs: Map<string, Doc>, path: string) {
+  const names = docNames(docs)
+  const spans = everyCodeSpan(files, names, declarationsByName(files, names))
+  return foundIn(path, files.get(path) ?? '', names)
+    .declarations.map((d) => ({
+      lead: { start: d.start, end: d.end },
+      citers: spans
+        .filter(({ named }) => named?.declaration === d)
+        .map(({ file, span, named }) => ({
+          file,
+          raw: `\`${span.text}\``,
+          ...past(span, named!),
+        })),
+    }))
+    .filter(({ citers }) => citers.length)
 }
 
 /** Every citation in a repo, each with what it lands on. */
@@ -491,12 +684,15 @@ const leadOf = ({ line, leadStart, leadEnd }: Target): Span => ({
   end: { line, column: leadEnd },
 })
 
-/** Each heading or rule in a doc that something cites, with its lead and its citers. */
+/**
+ * Each heading or rule in a doc that something cites, or each declaration in code that a code span
+ * names, with its lead and its citers.
+ */
 export function citersIn(files: Map<string, string>, path: string): Citers[] {
   const docs = readDocs(files)
   const key = docKey(path)
   const doc = key ? docs.get(key) : undefined
-  if (!doc) return []
+  if (!doc) return declarationCiters(files, docs, path)
   const all = everyCitation(files, docs)
   return doc.targets
     .map((t) => ({
@@ -508,7 +704,7 @@ export function citersIn(files: Map<string, string>, path: string): Citers[] {
     .filter(({ citers }) => citers.length)
 }
 
-/** The cited heading or rule whose lead holds a place in a doc, with its citers, if any. */
+/** The cited heading, rule or declaration whose lead holds a place in a file, with its citers, if any. */
 export const citersOf = (files: Map<string, string>, path: string, at: Place) =>
   citersIn(files, path).find(({ lead }) => within(at, lead))
 
@@ -522,13 +718,6 @@ export function lineOfId(files: Map<string, string>, path: string, id: string): 
 export interface FileLink extends Span {
   path: string
   head?: string
-}
-
-/** The one path a code span names: itself, or the only one ending in it, a component's past `.vue`. */
-function linkedPath(name: string, paths: Set<string>): string | undefined {
-  if (paths.has(name)) return name
-  const ends = [...paths].filter((p) => p.endsWith(`/${name}`) || p.endsWith(`/${name}.vue`))
-  return ends.length === 1 ? ends[0] : undefined
 }
 
 /** Each code span in one of `files` that names one of the repo's `paths`. */
@@ -566,7 +755,7 @@ function headOf(path: string, text: string): string | undefined {
     /^\s*(<script[^>]*>)?\s*$/.test(lines.slice(0, first.start - 1).join('\n'))
   const header = opens ? first.text.replace(/^\s*\/\/ ?/gm, '') : undefined
   // Found by name, since helpers sit above their caller and the main export is often last.
-  const name = basename(path, extname(path))
+  const name = stemOf(path)
   const named = name[0].toUpperCase() + name.slice(1)
   const declares =
     /^export\s+(?:default\s+)?(?:async\s+)?(?:function|const|let|class|interface|type)\s+(\w+)/
@@ -591,13 +780,74 @@ export function fileLinkAt(
   return head ? { ...link, head } : link
 }
 
-/** The docs and skill files among `paths` as committed at HEAD, as path → text. */
-export function readGitHead(paths: Iterable<string>): Map<string, string> {
+/** Where a code span naming a declaration sits, and the declaration. */
+export interface SymbolLink extends Span {
+  declaration: Declared
+}
+
+/** Each code span in one of `files` that names one declaration in the repo's code. */
+export function symbolLinks(files: Map<string, string>, path: string): SymbolLink[] {
+  const names = docNames(readDocs(files))
+  const byName = declarationsByName(files, names)
+  return foundIn(path, files.get(path) ?? '', names).codeSpans.flatMap((span) => {
+    const named = naming(span.text, path, byName)
+    return named?.declaration ? [{ declaration: named.declaration, ...past(span, named) }] : []
+  })
+}
+
+/** The symbol link over a place in one of `files`. */
+export const symbolLinkAt = (files: Map<string, string>, path: string, at: Place) =>
+  symbolLinks(files, path).find((l) => within(at, l))
+
+/** A code span naming several declarations, none of them by the rules, and each way to write one that would. */
+export interface NameProblem extends Span {
+  file: string
+  text: string
+  fixes: string[]
+}
+
+/** Each code span in the repo that could name several declarations, so names none. */
+export function nameProblems(files: Map<string, string>): NameProblem[] {
+  const names = docNames(readDocs(files))
+  const byName = declarationsByName(files, names)
+  return everyCodeSpan(files, names, byName).flatMap(
+    ({ file, span: { text, start, end }, named }) => {
+      const ambiguous = named?.ambiguous ?? []
+      if (!ambiguous.length) return []
+      const call = text.endsWith('()') ? '()' : ''
+      // Only a form that names its one declaration, so a spec helper mirrored in a twin file has none.
+      const fixes = ambiguous
+        .map((d) => ({ d, form: `${d.container ?? stemOf(d.path)}.${d.name}${call}` }))
+        .filter(({ d, form }) => naming(form, file, byName)?.declaration === d)
+        .map(({ form }) => form)
+      return [{ file, text, start, end, fixes }]
+    },
+  )
+}
+
+/** The citable files committed at HEAD, as path → text, by HEAD's own list, so one gone since is too. */
+export function readGitHead(): Map<string, string> {
+  // From the root, as pre-commit runs this in its `.staged/` copy, which HEAD doesn't hold.
+  const tree = spawnSync('git', ['ls-tree', '-r', '--full-tree', '--name-only', 'HEAD'], {
+    encoding: 'utf8',
+  })
+  const wanted = tree.stdout.split('\n').filter((p) => p && citable(p))
+  // One `git cat-file` for them all, as a `git show` each costs seconds across the repo's code.
+  const listed = wanted.map((p) => `HEAD:${p}\n`).join('')
+  const out = spawnSync('git', ['cat-file', '--batch'], {
+    input: listed,
+    maxBuffer: Infinity,
+  }).stdout
   const gitHead = new Map<string, string>()
-  for (const path of [...paths].filter((p) => docKey(p))) {
-    // Git finds the repo from pre-commit's `.staged/` copy too, since that sits inside it.
-    const shown = spawnSync('git', ['show', `HEAD:${path}`], { encoding: 'utf8' })
-    if (shown.status === 0) gitHead.set(path, shown.stdout)
+  let at = 0
+  for (const path of wanted) {
+    const headerEnd = out.indexOf('\n', at)
+    // `<sha> blob <size>`, then the bytes and a newline; or `<name> missing`, with nothing after.
+    const size = /^\S+ blob (\d+)$/.exec(out.toString('utf8', at, headerEnd))?.[1]
+    at = headerEnd + 1
+    if (size === undefined) continue
+    gitHead.set(path, out.toString('utf8', at, at + Number(size)))
+    at += Number(size) + 1
   }
   return gitHead
 }

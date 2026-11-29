@@ -1,7 +1,7 @@
 {
   "name": "citation-hover",
   "displayName": "Chronicle citation hover",
-  "description": "Underlines each citation, showing what it cites on hover and opening it on Ctrl+click or F12; a cited heading or rule is dotted, its hover listing what cites it and a CodeLens above it opening them in peek. A code span naming a repo file opens it the same way.",
+  "description": "Hover, Ctrl+click and peek for Chronicle's citations and for code spans naming a file or declaration, with citer counts and the citation check as you type.",
   "publisher": "chronicle",
   "version": "0.0.1",
   "private": true,

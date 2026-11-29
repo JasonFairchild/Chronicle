@@ -10,6 +10,9 @@ import {
   fileLinkAt,
   fileLinks,
   lineOfId,
+  nameProblems,
+  symbolLinkAt,
+  symbolLinks,
 } from './citations.ts'
 
 const repo = (files: Record<string, string>) => new Map(Object.entries(files))
@@ -75,9 +78,9 @@ describe('checkCitations', () => {
   it('resolves a short citation in its own doc, and fails one it lacks', () => {
     const own = '# Own\n\n## <a id="promises"></a>2. Promises\n\nSee §2, and §7.'
 
-    expect(checkCitations(repo({ 'OWN.md': own }))).toEqual({
+    expect(checkCitations(repo({ 'OWN.md': own }))).toMatchObject({
       citations: 2,
-      problems: [{ kind: 'dangling', file: 'OWN.md', line: 5, detail: '§7' }],
+      problems: [{ kind: 'dangling', file: 'OWN.md', start: { line: 5 }, detail: '§7' }],
     })
   })
 
@@ -85,13 +88,13 @@ describe('checkCitations', () => {
     const notes = '[GUIDE.md §4](GUIDE.md#fail-first) leads, and §4.1 follows.\n\nAlone, §4.2.'
     const report = checkCitations(repo({ 'GUIDE.md': guide, 'NOTES.md': notes }))
 
-    expect(report).toEqual({
+    expect(report).toMatchObject({
       citations: 3,
       problems: [
         {
           kind: 'dangling',
           file: 'NOTES.md',
-          line: 3,
+          start: { line: 3 },
           detail: '§4.2, with no one other doc cited in its paragraph',
         },
       ],
@@ -101,7 +104,10 @@ describe('checkCitations', () => {
   it('reads a link to its own doc by name as a link, not as a short citation', () => {
     const notes = '# Notes\n\n## <a id="later"></a>Later\n\nSee [NOTES.md](NOTES.md#later).'
 
-    expect(checkCitations(repo({ 'NOTES.md': notes }))).toEqual({ citations: 1, problems: [] })
+    expect(checkCitations(repo({ 'NOTES.md': notes }))).toEqual({
+      citations: 1,
+      problems: [],
+    })
   })
 
   it('fails a short citation whose paragraph cites two other docs', () => {
@@ -123,11 +129,11 @@ describe('checkCitations', () => {
     ].join('\n')
     const report = checkCitations(repo({ 'GUIDE.md': guide, 'OWN.md': own }))
 
-    expect(report.problems).toEqual([
+    expect(report.problems).toMatchObject([
       {
         kind: 'ambiguous',
         file: 'OWN.md',
-        line: 4,
+        start: { line: 4 },
         detail: '§4 is also in GUIDE.md, cited beside it: cite the one meant by id',
       },
     ])
@@ -137,9 +143,103 @@ describe('checkCitations', () => {
     const notes = '[GUIDE.md §4](GUIDE.md#fail-first) leads, and §4.2 follows.'
     const report = checkCitations(repo({ 'GUIDE.md': guide, 'NOTES.md': notes }))
 
-    expect(report.problems).toEqual([
-      { kind: 'no id', file: 'NOTES.md', line: 1, detail: '§4.2 lands on a target with no id' },
+    expect(report.problems).toMatchObject([
+      {
+        kind: 'no id',
+        file: 'NOTES.md',
+        start: { line: 1 },
+        detail: '§4.2 lands on a target with no id',
+      },
     ])
+  })
+
+  describe('a code span across a change to the code since HEAD', () => {
+    const notes =
+      'Seeded by `seedRow()`, through `EntryRepository.createMany`, run by `release.ts`.'
+    const repository = 'export interface EntryRepository {\n  createMany(): void\n}'
+    const gitHead = repo({
+      'NOTES.md': notes,
+      'src/seed.ts': 'export function seedRow() {}\nexport function seedMany() {}',
+      'src/repository.ts': repository,
+      'scripts/release.ts': '',
+    })
+    const renamed = {
+      'src/seed.ts': 'export function seedEntry() {}',
+      'src/repository.ts': repository,
+      'scripts/ship.ts': '',
+    }
+
+    it('fails one on a line unchanged since HEAD whose declaration or file is gone, not one still found', () => {
+      const report = checkCitations(repo({ 'NOTES.md': notes, ...renamed }), gitHead)
+
+      expect(report.problems).toEqual([
+        {
+          kind: 'name gone',
+          file: 'NOTES.md',
+          start: { line: 1, column: 11 },
+          end: { line: 1, column: 20 },
+          detail: '`seedRow()` named seedRow in src/seed.ts at HEAD, and names nothing now',
+        },
+        {
+          kind: 'name gone',
+          file: 'NOTES.md',
+          start: { line: 1, column: 69 },
+          end: { line: 1, column: 79 },
+          detail: '`release.ts` named scripts/release.ts at HEAD, and names nothing now',
+        },
+      ])
+    })
+
+    it('fails one that could name several now, or whose prefix names nothing now', () => {
+      const twinned = {
+        'src/seed.ts': 'export function seedRow() {}',
+        'src/seedMore.ts': 'export function seedRow() {}',
+        'src/repository.ts': 'export interface EntryStore {\n  createMany(): void\n}',
+        'scripts/release.ts': '',
+        'src/release.ts': '',
+      }
+      const report = checkCitations(repo({ 'NOTES.md': notes, ...twinned }), gitHead)
+
+      expect(report.problems).toEqual([
+        {
+          kind: 'name gone',
+          file: 'NOTES.md',
+          start: { line: 1, column: 11 },
+          end: { line: 1, column: 20 },
+          detail: '`seedRow()` named seedRow in src/seed.ts at HEAD, and could name several now',
+        },
+        {
+          kind: 'name gone',
+          file: 'NOTES.md',
+          start: { line: 1, column: 32 },
+          end: { line: 1, column: 58 },
+          detail:
+            '`EntryRepository.createMany` named EntryRepository.createMany in src/repository.ts at HEAD, and `EntryRepository` names nothing now',
+        },
+        {
+          kind: 'name gone',
+          file: 'NOTES.md',
+          start: { line: 1, column: 69 },
+          end: { line: 1, column: 79 },
+          detail: '`release.ts` named scripts/release.ts at HEAD, and could name several now',
+        },
+      ])
+    })
+
+    it('fails one its file held at HEAD though its line changed, and trusts one new to its file', () => {
+      const changed = 'Seeded by `seedRow()` from now on, not `seedMany()`.'
+      const report = checkCitations(repo({ 'NOTES.md': changed, ...renamed }), gitHead)
+
+      expect(report.problems).toEqual([
+        {
+          kind: 'name gone',
+          file: 'NOTES.md',
+          start: { line: 1, column: 11 },
+          end: { line: 1, column: 20 },
+          detail: '`seedRow()` named seedRow in src/seed.ts at HEAD, and names nothing now',
+        },
+      ])
+    })
   })
 
   describe('a short citation across a renumber since HEAD', () => {
@@ -158,11 +258,11 @@ describe('checkCitations', () => {
       const gitHead = repo({ 'GUIDE.md': before, 'NOTES.md': citing('4.1') })
       const report = checkCitations(repo({ 'GUIDE.md': after, 'NOTES.md': citing('4.1') }), gitHead)
 
-      expect(report.problems).toEqual([
+      expect(report.problems).toMatchObject([
         {
           kind: 'stale number',
           file: 'NOTES.md',
-          line: 1,
+          start: { line: 1 },
           detail: '§4.1 was never-mock at HEAD, now §4.2',
         },
       ])
@@ -191,11 +291,11 @@ describe('checkCitations', () => {
     const code = '// GUIDE.md#never-mock, and GUIDE.md#coverage\nexport {}'
     const report = checkCitations(repo({ 'GUIDE.md': guide, 'src/eleven.ts': code }))
 
-    expect(report.problems).toEqual([
+    expect(report.problems).toMatchObject([
       {
         kind: 'missing number',
         file: 'src/eleven.ts',
-        line: 1,
+        start: { line: 1 },
         detail: 'GUIDE.md#never-mock lands on §4.1',
       },
     ])
@@ -228,13 +328,19 @@ describe('checkCitations', () => {
     })
   })
 
-  it('fails a citation that lands nowhere', () => {
+  it('fails a citation that lands nowhere, spanning it for the editor', () => {
     const report = checkCitations(
       repo({ 'GUIDE.md': guide, 'src/six.ts': '// GUIDE.md#renamed-away\nexport {}' }),
     )
 
     expect(report.problems).toEqual([
-      { kind: 'dangling', file: 'src/six.ts', line: 1, detail: 'GUIDE.md#renamed-away' },
+      {
+        kind: 'dangling',
+        file: 'src/six.ts',
+        start: { line: 1, column: 3 },
+        end: { line: 1, column: 24 },
+        detail: 'GUIDE.md#renamed-away',
+      },
     ])
   })
 
@@ -243,11 +349,11 @@ describe('checkCitations', () => {
       repo({ 'GUIDE.md': guide, 'NOTES.md': '[GUIDE.md §4.2](GUIDE.md#never-mock)' }),
     )
 
-    expect(report.problems).toEqual([
+    expect(report.problems).toMatchObject([
       {
         kind: 'stale number',
         file: 'NOTES.md',
-        line: 1,
+        start: { line: 1 },
         detail: '[GUIDE.md §4.2](GUIDE.md#never-mock) shows §4.2, lands on §4.1',
       },
     ])
@@ -257,11 +363,11 @@ describe('checkCitations', () => {
     const code = '// GUIDE.md#never-mock (§4.2)\nexport {}'
     const report = checkCitations(repo({ 'GUIDE.md': guide, 'src/twelve.ts': code }))
 
-    expect(report.problems).toEqual([
+    expect(report.problems).toMatchObject([
       {
         kind: 'stale number',
         file: 'src/twelve.ts',
-        line: 1,
+        start: { line: 1 },
         detail: 'GUIDE.md#never-mock (§4.2) shows §4.2, lands on §4.1',
       },
     ])
@@ -273,13 +379,13 @@ describe('checkCitations', () => {
       repo({ 'GUIDE.md': guide, 'src/seven.ts': `// ${twice}\nexport {}`, 'NOTES.md': twice }),
     )
 
-    expect(report).toEqual({
+    expect(report).toMatchObject({
       citations: 4,
       problems: [
         {
           kind: 'cited twice',
           file: 'src/seven.ts',
-          line: 1,
+          start: { line: 1 },
           detail: 'GUIDE.md#fail-first (§4), also on line 1',
         },
       ],
@@ -300,25 +406,31 @@ describe('checkCitations', () => {
     })
   })
 
-  it('fails an id used twice in one doc', () => {
+  it('fails an id used twice in one doc, spanning the second lead', () => {
     const doubled = '# Doubled\n\n## <a id="same"></a>One\n\n- <a id="same"></a>**Two.**'
 
     expect(checkCitations(repo({ 'DOUBLED.md': doubled })).problems).toEqual([
-      { kind: 'duplicate id', file: 'DOUBLED.md', line: 5, detail: 'same, also on line 3' },
+      {
+        kind: 'duplicate id',
+        file: 'DOUBLED.md',
+        start: { line: 5, column: 2 },
+        end: { line: 5, column: 27 },
+        detail: 'same, also on line 3',
+      },
     ])
   })
 
   it('checks a plan like any doc, since it cites what holds today', () => {
     const plan = '# A plan\n\nStatus: next, step 2.\n\nGUIDE.md §4.1, then §9.'
 
-    expect(checkCitations(repo({ 'GUIDE.md': guide, 'PLAN.md': plan })).problems).toEqual([
+    expect(checkCitations(repo({ 'GUIDE.md': guide, 'PLAN.md': plan })).problems).toMatchObject([
       {
         kind: 'prose citation',
         file: 'PLAN.md',
-        line: 5,
+        start: { line: 5 },
         detail: 'GUIDE.md §4.1: cite as GUIDE.md#never-mock',
       },
-      { kind: 'dangling', file: 'PLAN.md', line: 5, detail: '§9' },
+      { kind: 'dangling', file: 'PLAN.md', start: { line: 5 }, detail: '§9' },
     ])
   })
 })
@@ -566,6 +678,51 @@ describe('citersIn', () => {
       },
     ])
   })
+
+  it('lists each cited declaration in a code file by its name, from docs and comments, and none uncited', () => {
+    const files = repo({
+      'NOTES.md': '`build()` and `save`; `readDraft` too.',
+      'src/store.ts': [
+        'export function build() {}',
+        'export function save() {}',
+        'function readDraft() {}',
+        'function idle() {}',
+      ].join('\n'),
+      'src/other.ts': '// Then `build`.\nexport function save() {}',
+    })
+
+    expect(citersIn(files, 'src/store.ts')).toEqual([
+      {
+        lead: { start: { line: 1, column: 16 }, end: { line: 1, column: 21 } },
+        citers: [
+          {
+            file: 'NOTES.md',
+            raw: '`build()`',
+            start: { line: 1, column: 1 },
+            end: { line: 1, column: 8 },
+          },
+          {
+            file: 'src/other.ts',
+            raw: '`build`',
+            start: { line: 1, column: 9 },
+            end: { line: 1, column: 14 },
+          },
+        ],
+      },
+      {
+        lead: { start: { line: 3, column: 9 }, end: { line: 3, column: 18 } },
+        citers: [
+          {
+            file: 'NOTES.md',
+            raw: '`readDraft`',
+            start: { line: 1, column: 23 },
+            end: { line: 1, column: 32 },
+          },
+        ],
+      },
+    ])
+    expect(citersOf(files, 'src/store.ts', { line: 1, column: 18 })?.citers).toHaveLength(2)
+  })
 })
 
 describe('a repo edited between asks', () => {
@@ -601,6 +758,18 @@ describe('a repo edited between asks', () => {
       { path: 'scripts/release.ts', start: { line: 1, column: 11 }, end: { line: 1, column: 21 } },
     ])
   })
+
+  it('links a code span to a declaration added since the last ask, in a file that is unchanged', () => {
+    const notes = 'Tagged by `release`.'
+
+    expect(symbolLinks(repo({ 'NOTES.md': notes }), 'NOTES.md')).toEqual([])
+    expect(
+      symbolLinks(
+        repo({ 'NOTES.md': notes, 'src/r.ts': 'export function release() {}' }),
+        'NOTES.md',
+      ),
+    ).toMatchObject([{ declaration: { path: 'src/r.ts', name: 'release' } }])
+  })
 })
 
 describe('lineOfId', () => {
@@ -613,9 +782,9 @@ describe('lineOfId', () => {
 })
 
 describe('fileLinks', () => {
-  it('links a code span naming a repo path, or a name only one path ends in, outside fences', () => {
+  it('links a code span naming a repo path, or a name with its extension only one path ends in, outside fences', () => {
     const notes = [
-      'See `src/a/one.ts`, `two.ts`, `Panel` and `index.ts`.',
+      'See `src/a/one.ts`, `two.ts`, `Panel.vue` and `index.ts`, not `Panel`.',
       'Run `npm run x`; per `GUIDE.md#x`, `package.json`.',
       'Empty `` pairs, then `two.ts`.',
       '```',
@@ -634,7 +803,7 @@ describe('fileLinks', () => {
     expect(fileLinks(files, [...files.keys(), 'package.json'], 'NOTES.md')).toEqual([
       { path: 'src/a/one.ts', start: { line: 1, column: 5 }, end: { line: 1, column: 17 } },
       { path: 'src/b/two.ts', start: { line: 1, column: 21 }, end: { line: 1, column: 27 } },
-      { path: 'src/c/Panel.vue', start: { line: 1, column: 31 }, end: { line: 1, column: 36 } },
+      { path: 'src/c/Panel.vue', start: { line: 1, column: 31 }, end: { line: 1, column: 40 } },
       { path: 'package.json', start: { line: 2, column: 36 }, end: { line: 2, column: 48 } },
       { path: 'src/b/two.ts', start: { line: 3, column: 22 }, end: { line: 3, column: 28 } },
     ])
@@ -740,5 +909,226 @@ describe('fileLinkAt', () => {
       end: { line: 1, column: 17 },
     })
     expect(fileLinkAt(files, paths, 'NOTES.md', { line: 1, column: 2 })).toBeUndefined()
+  })
+})
+
+describe('symbolLinks', () => {
+  const store = [
+    'export interface Store {',
+    '  save(): void',
+    '}',
+    'export function build() {}',
+  ].join('\n')
+  const disk = [
+    'class Disk {',
+    '  save() {}',
+    '}',
+    '// Unlike `Store.save`, writes now.',
+    'export { Disk }',
+  ].join('\n')
+
+  it('links a code span naming one declaration, as `name`, `name()` or `Container.name`', () => {
+    const notes = 'Call `build()` or `build`, then `Store.save`; not `save`, nor `missing`.'
+    const files = repo({ 'NOTES.md': notes, 'src/store.ts': store, 'src/disk.ts': disk })
+
+    expect(symbolLinks(files, 'NOTES.md')).toEqual([
+      {
+        declaration: {
+          path: 'src/store.ts',
+          name: 'build',
+          kind: 'function',
+          exported: true,
+          start: { line: 4, column: 16 },
+          end: { line: 4, column: 21 },
+        },
+        start: { line: 1, column: 6 },
+        end: { line: 1, column: 13 },
+      },
+      {
+        declaration: {
+          path: 'src/store.ts',
+          name: 'build',
+          kind: 'function',
+          exported: true,
+          start: { line: 4, column: 16 },
+          end: { line: 4, column: 21 },
+        },
+        start: { line: 1, column: 19 },
+        end: { line: 1, column: 24 },
+      },
+      {
+        declaration: {
+          path: 'src/store.ts',
+          name: 'save',
+          kind: 'method',
+          container: 'Store',
+          exported: true,
+          start: { line: 2, column: 2 },
+          end: { line: 2, column: 6 },
+        },
+        start: { line: 1, column: 33 },
+        end: { line: 1, column: 43 },
+      },
+    ])
+  })
+
+  it("reads code's comments", () => {
+    const files = repo({ 'src/store.ts': store, 'src/disk.ts': disk })
+
+    expect(symbolLinks(files, 'src/disk.ts')).toMatchObject([
+      { declaration: { path: 'src/store.ts', name: 'save' }, start: { line: 4, column: 11 } },
+    ])
+  })
+
+  it('links a name declared twice to the one exported, and nothing when both are or neither is', () => {
+    const files = repo({
+      'NOTES.md': '`maxRows`, `pageSize`, `rowCount`',
+      'src/a.ts': 'export const maxRows = 1\nconst pageSize = 1\nexport const rowCount = 1',
+      'src/b.ts': 'const maxRows = 2\nconst pageSize = 2\nexport const rowCount = 2',
+    })
+
+    expect(symbolLinks(files, 'NOTES.md')).toMatchObject([
+      { declaration: { path: 'src/a.ts', name: 'maxRows' }, start: { line: 1, column: 1 } },
+    ])
+  })
+
+  it("links a plain word only to a module's own export, and anything else by its call or container", () => {
+    const files = repo({
+      'NOTES.md': '`walk`, `walk()`, `draft`, `Row.draft`, `readRow`',
+      'src/a.ts':
+        'function walk() {}\nexport interface Row {\n  draft: string\n}\nconst readRow = 1',
+    })
+
+    expect(symbolLinks(files, 'NOTES.md')).toMatchObject([
+      { declaration: { name: 'walk' }, start: { line: 1, column: 9 } },
+      { declaration: { name: 'draft', container: 'Row' }, start: { line: 1, column: 28 } },
+      { declaration: { name: 'readRow' }, start: { line: 1, column: 41 } },
+    ])
+  })
+
+  it("links a comment's ambiguous name to its own file's declaration, and leaves a doc's alone", () => {
+    const session = [
+      'export function useSession() {',
+      '  function save() {}',
+      '  return { save }',
+      '}',
+      '// Then `save()` lands, unlike `Repo.save()`.',
+    ].join('\n')
+    const files = repo({
+      'NOTES.md': 'Per `save()`.',
+      'src/session.ts': session,
+      'src/repo.ts': 'export interface Repo {\n  save(): void\n}',
+    })
+
+    expect(symbolLinks(files, 'src/session.ts')).toMatchObject([
+      { declaration: { path: 'src/session.ts', container: 'useSession' }, start: { column: 9 } },
+      { declaration: { path: 'src/repo.ts', container: 'Repo' }, start: { column: 32 } },
+    ])
+    expect(symbolLinks(files, 'NOTES.md')).toEqual([])
+    expect(citersIn(files, 'src/session.ts')).toMatchObject([
+      { lead: { start: { line: 2, column: 11 } }, citers: [{ file: 'src/session.ts' }] },
+    ])
+  })
+})
+
+describe('a name written with a call site or a file before it', () => {
+  const files = repo({
+    'NOTES.md':
+      'A bookmark reaches `drafts.addMark`, not `router.push`; `draftsStore.flush()` lands. Not `router.resolve()`.',
+    'src/stores/draftsStore.ts': [
+      "export const useDraftsStore = defineStore('drafts', () => {",
+      '  function addMark() {}',
+      '  function flush() {}',
+      '  return { addMark, flush }',
+      '})',
+    ].join('\n'),
+    'src/useSession.ts':
+      'export function useSession() {\n  function flush() {}\n  return { flush }\n}',
+    'scripts/routes.ts': 'function resolve() {}',
+  })
+
+  it("links a call site's member alone, past its variable, only to an export, and a member by its file's name", () => {
+    expect(symbolLinks(files, 'NOTES.md')).toMatchObject([
+      {
+        declaration: { name: 'addMark', container: 'useDraftsStore' },
+        start: { line: 1, column: 27 },
+        end: { line: 1, column: 34 },
+      },
+      {
+        declaration: { name: 'flush', path: 'src/stores/draftsStore.ts' },
+        start: { line: 1, column: 57 },
+        end: { line: 1, column: 76 },
+      },
+    ])
+  })
+
+  it("lists the call site among the member's citers, by its member", () => {
+    expect(citersIn(files, 'src/stores/draftsStore.ts')).toMatchObject([
+      { citers: [{ raw: '`drafts.addMark`', start: { column: 27 } }] },
+      { citers: [{ raw: '`draftsStore.flush()`', start: { column: 57 } }] },
+    ])
+  })
+
+  it("links a container's field written as a call to nothing, not to a function of its name elsewhere", () => {
+    const fieldCalled = repo({
+      'NOTES.md': 'Shown by `Row.label()`.',
+      'src/row.ts': 'export interface Row {\n  label: string\n}',
+      'src/format.ts': 'export function label() {}',
+    })
+
+    expect(symbolLinks(fieldCalled, 'NOTES.md')).toEqual([])
+  })
+})
+
+describe('nameProblems', () => {
+  it('lists an ambiguous name with each form that would link it, none for twins, not a plain word or a call of a field', () => {
+    const files = repo({
+      'NOTES.md': '`createMany()` or `maxRows`, not `entry` or `label()`. `twinRow` has twins.',
+      'src/one/rows.ts': 'export const twinRow = 1',
+      'src/two/rows.ts': 'export const twinRow = 2',
+      'src/entryRepository.ts': 'export interface EntryRepository {\n  createMany(): void\n}',
+      'src/dexie.ts': 'export class Dexie {\n  createMany() {}\n}',
+      'src/a.ts':
+        'export const maxRows = 1\nexport const entry = 1\nexport interface Row {\n  label: string\n}',
+      'src/b.ts':
+        'export const maxRows = 2\nexport const entry = 2\nexport interface Col {\n  label: string\n}',
+    })
+
+    expect(nameProblems(files)).toEqual([
+      {
+        file: 'NOTES.md',
+        text: 'createMany()',
+        start: { line: 1, column: 1 },
+        end: { line: 1, column: 13 },
+        fixes: ['EntryRepository.createMany()', 'Dexie.createMany()'],
+      },
+      {
+        file: 'NOTES.md',
+        text: 'maxRows',
+        start: { line: 1, column: 19 },
+        end: { line: 1, column: 26 },
+        fixes: ['a.maxRows', 'b.maxRows'],
+      },
+      {
+        file: 'NOTES.md',
+        text: 'twinRow',
+        start: { line: 1, column: 56 },
+        end: { line: 1, column: 63 },
+        fixes: [],
+      },
+    ])
+  })
+})
+
+describe('symbolLinkAt', () => {
+  it('finds the symbol link over a place, and nothing beside it', () => {
+    const files = repo({ 'NOTES.md': 'Per `build`.', 'src/b.ts': 'export function build() {}' })
+
+    expect(symbolLinkAt(files, 'NOTES.md', { line: 1, column: 7 })).toMatchObject({
+      declaration: { path: 'src/b.ts', name: 'build' },
+      start: { line: 1, column: 5 },
+      end: { line: 1, column: 10 },
+    })
+    expect(symbolLinkAt(files, 'NOTES.md', { line: 1, column: 2 })).toBeUndefined()
   })
 })

@@ -10,7 +10,18 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/skillHook.ts\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/skillHook.ts\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(rm *)",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/rmHook.ts\"",
             "timeout": 10
           }
         ]

@@ -11,6 +11,12 @@ export interface Place {
   column: number
 }
 
+/** A stretch of a file, from its first character to just past its last. */
+export interface Span {
+  start: Place
+  end: Place
+}
+
 /** Where an offset into a text falls. */
 export function placeAt(text: string, offset: number): Place {
   const line = text.slice(0, offset).split('\n').length

@@ -1,5 +1,6 @@
 // Prints each problem `checkCitations` finds among the repo's citations, and fails if there is one.
-import { checkCitations, readGitHead, readRepo } from './citations.ts'
+import { checkCitations } from './check.ts'
+import { readGitHead, readRepo } from './repo.ts'
 
 const files = readRepo()
 const report = checkCitations(files, readGitHead())

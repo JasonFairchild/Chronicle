@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { fileDeclarations } from './declarations.ts'
 
-/** A declaration's name and where it sits, on one line, as the specs read it. */
-const at = (line: number, column: number, length: number) => ({
+/** A declaration's file, and where its name sits there on one line, as the specs read it. */
+const inFile = (path: string) => (line: number, column: number, length: number) => ({
+  path,
   start: { line, column },
   end: { line, column: column + length },
 })
@@ -20,6 +21,7 @@ describe('fileDeclarations', () => {
       'class Helper {}',
       'export enum Kind {}',
     ].join('\n')
+    const at = inFile('src/a.ts')
 
     expect(fileDeclarations('src/a.ts', code)).toEqual([
       { name: 'build', kind: 'function', exported: true, ...at(1, 16, 5) },
@@ -43,6 +45,7 @@ describe('fileDeclarations', () => {
       'export type Point = { x: number }',
       'enum Mode { Draft }',
     ].join('\n')
+    const at = inFile('src/b.ts')
 
     expect(fileDeclarations('src/b.ts', code)).toEqual([
       { name: 'Store', kind: 'interface', exported: true, ...at(1, 17, 5) },
@@ -72,39 +75,48 @@ describe('fileDeclarations', () => {
       '  return reactive({ value })',
       '}',
     ].join('\n')
+    const inStore = inFile('src/thingsStore.ts')
+    const inCounter = inFile('src/useCounter.ts')
 
     expect(fileDeclarations('src/thingsStore.ts', store)).toEqual([
-      { name: 'useThingsStore', kind: 'variable', exported: true, ...at(1, 13, 14) },
+      { name: 'useThingsStore', kind: 'variable', exported: true, ...inStore(1, 13, 14) },
       {
         name: 'things',
         kind: 'variable',
         container: 'useThingsStore',
         exported: true,
-        ...at(2, 8, 6),
+        ...inStore(2, 8, 6),
       },
       {
         name: 'add',
         kind: 'function',
         container: 'useThingsStore',
         exported: true,
-        ...at(3, 11, 3),
+        ...inStore(3, 11, 3),
       },
       {
         name: 'count',
         kind: 'property',
         container: 'useThingsStore',
         exported: true,
-        ...at(4, 24, 5),
+        ...inStore(4, 24, 5),
       },
     ])
     expect(fileDeclarations('src/useCounter.ts', composable)).toEqual([
-      { name: 'useCounter', kind: 'function', exported: false, ...at(1, 9, 10) },
-      { name: 'value', kind: 'variable', container: 'useCounter', exported: false, ...at(2, 8, 5) },
+      { name: 'useCounter', kind: 'function', exported: false, ...inCounter(1, 9, 10) },
+      {
+        name: 'value',
+        kind: 'variable',
+        container: 'useCounter',
+        exported: false,
+        ...inCounter(2, 8, 5),
+      },
     ])
   })
 
   it("leaves alone what any other function returns, as a fixture's object", () => {
     const fixture = 'export function makeRow() {\n  const id = 1\n  return { id }\n}'
+    const at = inFile('src/rows.ts')
 
     expect(fileDeclarations('src/rows.ts', fixture)).toEqual([
       { name: 'makeRow', kind: 'function', exported: true, ...at(1, 16, 7) },
@@ -113,6 +125,7 @@ describe('fileDeclarations', () => {
 
   it('counts a declaration exported by name later, as a default or in a list under another name', () => {
     const code = 'const router = 1\nconst rule = 2\nexport default router\nexport { rule as rules }'
+    const at = inFile('src/c.ts')
 
     expect(fileDeclarations('src/c.ts', code)).toEqual([
       { name: 'router', kind: 'variable', exported: true, ...at(1, 6, 6) },
@@ -129,6 +142,7 @@ describe('fileDeclarations', () => {
       '  <p>{{ groups }}</p>',
       '</template>',
     ].join('\n')
+    const at = inFile('src/Panel.vue')
 
     expect(fileDeclarations('src/Panel.vue', component)).toEqual([
       { name: 'groups', kind: 'variable', exported: false, ...at(2, 6, 6) },

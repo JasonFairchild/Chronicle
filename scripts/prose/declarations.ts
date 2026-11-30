@@ -5,7 +5,7 @@ import { extname } from 'node:path'
 
 import ts from 'typescript'
 
-import { type Place, scriptKinds, vueScript } from './comments.ts'
+import { type Place, scriptKinds, type Span, vueScript } from './comments.ts'
 
 type DeclarationKind =
   | 'function'
@@ -19,15 +19,15 @@ type DeclarationKind =
   | 'enumMember'
 
 /** A name a code span can cite, and where that name sits in its file. */
-export interface Declaration {
+export interface Declaration extends Span {
+  /** Its file's path from the repo's root. */
+  path: string
   name: string
   kind: DeclarationKind
   /** The class, interface, type, enum, store or composable it's a member of. */
   container?: string
   /** Reachable from another file: exported itself, or a member of what is. */
   exported: boolean
-  start: Place
-  end: Place
 }
 
 /** The names a module exports from statements of their own: `export default x`, `export { x }`. */
@@ -118,7 +118,7 @@ export function fileDeclarations(path: string, text: string): Declaration[] | un
     if (!ts.isIdentifier(name)) return
     const span = { start: placeOf(name.getStart(source)), end: placeOf(name.getEnd()) }
     const kind = kindOf(name.parent)
-    found.push({ name: name.text, kind, ...(container && { container }), exported, ...span })
+    found.push({ path, name: name.text, kind, ...(container && { container }), exported, ...span })
   }
   for (const s of source.statements) {
     const declared = ts.isVariableStatement(s) ? s.declarationList.declarations : [s]

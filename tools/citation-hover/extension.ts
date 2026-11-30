@@ -7,9 +7,13 @@ import { pathToFileURL } from 'node:url'
 
 import * as vscode from 'vscode'
 
-import type * as Resolver from '../../scripts/prose/citations.ts'
+import type * as Check from '../../scripts/prose/check.ts'
+import type * as Citations from '../../scripts/prose/citations.ts'
+import type { Span } from '../../scripts/prose/comments.ts'
+import type { Declaration } from '../../scripts/prose/declarations.ts'
+import type * as Reads from '../../scripts/prose/repo.ts'
 
-const resolverPath = 'scripts/prose/citations.ts'
+const resolverDir = 'scripts/prose'
 
 /** The line an id sits on in a repo file, if it has it. */
 type LineOf = (path: string, id: string) => number | undefined
@@ -17,17 +21,18 @@ type LineOf = (path: string, id: string) => number | undefined
 /** The nearest folder above a file holding the resolver, so other projects are left alone. */
 function repoRoot(file: string): string | undefined {
   for (let dir = dirname(file); dir !== dirname(dir); dir = dirname(dir))
-    if (existsSync(join(dir, resolverPath))) return dir
+    if (existsSync(join(dir, resolverDir, 'citations.ts'))) return dir
   return undefined
 }
 
 /** A file's path in the repo at `root`, `/`-separated as the resolver keys it. */
 const repoPath = (root: string, uri: vscode.Uri) => relative(root, uri.fsPath).split(sep).join('/')
 
-/** A document's repo, the resolver there, its path in it, the repo's paths, and its files as the editors hold them. */
+/** A document's repo, the resolver's modules there, its path in it, the repo's paths, and its files as the editors hold them. */
 interface Repo {
   root: string
-  resolver: typeof Resolver
+  citations: typeof Citations
+  check: typeof Check
   path: string
   paths: string[]
   files: Map<string, string>
@@ -38,24 +43,27 @@ async function opened(document: vscode.TextDocument): Promise<Repo | undefined> 
   const root = repoRoot(document.uri.fsPath)
   if (!root) return undefined
   // Cached once loaded, so a change to the resolver needs a window reload.
-  const resolver: typeof Resolver = await import(pathToFileURL(join(root, resolverPath)).href)
+  const load = (module: string) => import(pathToFileURL(join(root, resolverDir, module)).href)
+  const reads: typeof Reads = await load('repo.ts')
   const path = repoPath(root, document.uri)
-  if (!resolver.citable(path)) return undefined
-  const paths = resolver.listRepo(root)
-  const files = resolver.readRepo(root, paths)
+  if (!reads.citable(path)) return undefined
+  const paths = reads.listRepo(root)
+  const files = reads.readRepo(root, paths)
   // Every unsaved buffer, so each file's diagnostics match what its editor shows.
   for (const open of vscode.workspace.textDocuments) {
     const at = repoPath(root, open.uri)
     if (open.isDirty && files.has(at)) files.set(at, open.getText())
   }
   files.set(path, document.getText())
-  return { root, resolver, path, paths, files }
+  const citations: typeof Citations = await load('citations.ts')
+  const check: typeof Check = await load('check.ts')
+  return { root, citations, check, path, paths, files }
 }
 
 const place = ({ line, character }: vscode.Position) => ({ line: line + 1, column: character })
 
 /** A resolver span as an editor range, whose lines count from 0. */
-const range = ({ start, end }: Resolver.Span) =>
+const range = ({ start, end }: Span) =>
   new vscode.Range(start.line - 1, start.column, end.line - 1, end.column)
 
 /** A repo file, opened at a line if given: the only fragment VS Code reads on a file link. */
@@ -87,7 +95,7 @@ function linksOpened(root: string, doc: string, text: string, lineOf: LineOf): s
 }
 
 /** Where a citation lands, linked, then the section itself, and a rule's context below it. */
-function citedHover(root: string, cited: Resolver.Cited, lineOf: LineOf) {
+function citedHover(root: string, cited: Citations.Cited, lineOf: LineOf) {
   const { section, context } = cited
   if (!section) return new vscode.Hover('This citation lands nowhere.', range(cited))
   const text = context ? `${section.text}\n\n---\n\n${context.text}` : section.text
@@ -108,7 +116,7 @@ function linkHeader(icon: string, link: string) {
 }
 
 /** The file a code span names, linked, then its head. */
-function fileHover(root: string, link: Resolver.FileLink, lineOf: LineOf) {
+function fileHover(root: string, link: Citations.FileLink, lineOf: LineOf) {
   const header = linkHeader('file', `[${link.path}](${fileUri(root, link.path).toString()})`)
   const head =
     link.head && new vscode.MarkdownString(linksOpened(root, link.path, link.head, lineOf))
@@ -123,7 +131,7 @@ const placeKey = (uri: vscode.Uri, { line, character }: vscode.Position) =>
   `${uri.with({ fragment: '' }).toString()}:${line}:${character}`
 
 /** The codicon VS Code's outline gives each kind of declaration. */
-const symbolIcons: Record<Resolver.Declared['kind'], string> = {
+const symbolIcons: Record<Declaration['kind'], string> = {
   function: 'symbol-function',
   class: 'symbol-class',
   interface: 'symbol-interface',
@@ -136,7 +144,7 @@ const symbolIcons: Record<Resolver.Declared['kind'], string> = {
 }
 
 /** The declaration a code span names, linked, then every other hover at it: TypeScript's signature and note, and any other extension's. */
-async function symbolHover(root: string, link: Resolver.SymbolLink) {
+async function symbolHover(root: string, link: Citations.SymbolLink) {
   const { path, start, kind } = link.declaration
   const uri = fileUri(root, path)
   const at = new vscode.Position(start.line - 1, start.column)
@@ -159,7 +167,7 @@ const times = (n: number, one: string, many: string) =>
   n === 1 ? `once in ${one}` : `${n} times in ${many}`
 
 /** How often something is cited, docs and comments apart, so it can't read as a count of code using it. */
-function citedCount(citers: Resolver.Citers['citers']): string {
+function citedCount(citers: Citations.Citers['citers']): string {
   const docs = citers.filter((c) => inDoc(c.file)).length
   const comments = citers.length - docs
   const counts = [
@@ -170,7 +178,7 @@ function citedCount(citers: Resolver.Citers['citers']): string {
 }
 
 /** Every place citing a heading, rule or declaration, each linked, docs first and then comments. */
-function citersHover(root: string, { lead, citers }: Resolver.Citers) {
+function citersHover(root: string, { lead, citers }: Citations.Citers) {
   const count = citedCount(citers)
   const md = new vscode.MarkdownString(`**${count[0].toUpperCase()}${count.slice(1)}**\n\n`)
   md.supportThemeIcons = true
@@ -196,21 +204,21 @@ async function provideHover(document: vscode.TextDocument, cursor: vscode.Positi
   if (forwarding.has(placeKey(document.uri, cursor))) return undefined
   const repo = await opened(document)
   if (!repo) return undefined
-  const { root, resolver, path, paths, files } = repo
+  const { root, citations, path, paths, files } = repo
   const at = place(cursor)
-  const lineOf: LineOf = (file, id) => resolver.lineOfId(files, file, id)
-  const cited = resolver.citedAt(files, path, at)
+  const lineOf: LineOf = (file, id) => citations.lineOfId(files, file, id)
+  const cited = citations.citedAt(files, path, at)
   if (cited) return citedHover(root, cited, lineOf)
-  const link = resolver.fileLinkAt(files, paths, path, at)
+  const link = citations.fileLinkAt(files, paths, path, at)
   if (link) return fileHover(root, link, lineOf)
-  const symbol = resolver.symbolLinkAt(files, path, at)
+  const symbol = citations.symbolLinkAt(files, path, at)
   if (symbol) return symbolHover(root, symbol)
-  const citers = resolver.citersOf(files, path, at)
+  const citers = citations.citersOf(files, path, at)
   return citers && citersHover(root, citers)
 }
 
 /** A definition opening `file` at a place, the whole of `origin` its link. */
-function definition(root: string, origin: Resolver.Span, file: string, line: number, column = 0) {
+function definition(root: string, origin: Span, file: string, line: number, column = 0) {
   const targetRange = new vscode.Range(line - 1, column, line - 1, column)
   return [{ originSelectionRange: range(origin), targetUri: fileUri(root, file), targetRange }]
 }
@@ -222,13 +230,13 @@ async function provideDefinition(
 ): Promise<vscode.DefinitionLink[] | undefined> {
   const repo = await opened(document)
   if (!repo) return undefined
-  const { root, resolver, path, paths, files } = repo
+  const { root, citations, path, paths, files } = repo
   const at = place(cursor)
-  const cited = resolver.citedAt(files, path, at)
+  const cited = citations.citedAt(files, path, at)
   if (cited) return cited.section && definition(root, cited, cited.section.doc, cited.section.line)
-  const link = resolver.fileLinkAt(files, paths, path, at)
+  const link = citations.fileLinkAt(files, paths, path, at)
   if (link) return definition(root, link, link.path, 1)
-  const symbol = resolver.symbolLinkAt(files, path, at)
+  const symbol = citations.symbolLinkAt(files, path, at)
   if (!symbol) return undefined
   const { path: declaredIn, start } = symbol.declaration
   return definition(root, symbol, declaredIn, start.line, start.column)
@@ -238,8 +246,8 @@ async function provideDefinition(
 async function provideCodeLenses(document: vscode.TextDocument) {
   const repo = await opened(document)
   if (!repo) return undefined
-  const { root, resolver, files, path } = repo
-  return resolver.citersIn(files, path).map(({ lead, citers }) => {
+  const { root, citations, files, path } = repo
+  return citations.citersIn(files, path).map(({ lead, citers }) => {
     const locations = citers.map((c) => new vscode.Location(fileUri(root, c.file), range(c)))
     return new vscode.CodeLens(range(lead), {
       title: citedCount(citers),
@@ -286,15 +294,15 @@ const citedMark = vscode.window.createTextEditorDecorationType({
  * Marks each citation in an editor, dangling ones too, each code span naming a file or declaration,
  * and each cited lead in a doc, as its text stands.
  */
-function mark(editor: vscode.TextEditor, { resolver, files, path, paths }: Repo) {
+function mark(editor: vscode.TextEditor, { citations, files, path, paths }: Repo) {
   const links = [
-    ...resolver.citationSpans(files, path),
-    ...resolver.fileLinks(files, paths, path),
-    ...resolver.symbolLinks(files, path),
+    ...citations.citationSpans(files, path),
+    ...citations.fileLinks(files, paths, path),
+    ...citations.symbolLinks(files, path),
   ]
   editor.setDecorations(citationMark, links.map(range))
   // A cited declaration has its CodeLens, and its name already shows TypeScript's hover.
-  const cited = inDoc(path) ? resolver.citersIn(files, path) : []
+  const cited = inDoc(path) ? citations.citersIn(files, path) : []
   editor.setDecorations(
     citedMark,
     cited.map(({ lead }) => range(lead)),
@@ -308,19 +316,19 @@ const diagnostics = vscode.languages.createDiagnosticCollection('citations')
  * Every citable file's problems, in the repo as one editor holds it: what the check fails as an
  * error, since a commit with one fails, and an ambiguous name as information.
  */
-function diagnose({ root, resolver, files }: Repo) {
+function diagnose({ root, citations, check, files }: Repo) {
   const byFile = new Map<string, vscode.Diagnostic[]>()
   const add = (file: string, diagnostic: vscode.Diagnostic) => {
     diagnostic.source = 'citations'
     byFile.set(file, [...(byFile.get(file) ?? []), diagnostic])
   }
   // Given no git HEAD, the check leaves out its two checks against it, which pre-commit still runs.
-  for (const p of resolver.checkCitations(files).problems) {
+  for (const p of check.checkCitations(files).problems) {
     const message = `${p.kind}: ${p.detail}`
     add(p.file, new vscode.Diagnostic(range(p), message, vscode.DiagnosticSeverity.Error))
   }
   fixesAt.clear()
-  for (const n of resolver.nameProblems(files)) {
+  for (const n of citations.nameProblems(files)) {
     const message = n.fixes.length
       ? `\`${n.text}\` could name several: write ${n.fixes.join(' or ')}`
       : `\`${n.text}\` could name several, and no prefix tells them apart`

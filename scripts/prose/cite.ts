@@ -1,5 +1,6 @@
 // Prints the section or rule a citation lands on, so it can be read without its whole file.
-import { citedText, readRepo } from './citations.ts'
+import { citedText } from './citations.ts'
+import { readRepo } from './repo.ts'
 
 const citation = process.argv.slice(2).join(' ')
 const cited = citedText(readRepo(), citation)

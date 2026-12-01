@@ -14,7 +14,7 @@ import {
 import { byNameOf, declarationsByName, linkedPath, naming } from './naming.ts'
 
 /** A problem the check reports, spanning the citation or lead it's about, so an editor can mark it. */
-export interface Problem extends Span {
+interface Problem extends Span {
   kind:
     | 'dangling'
     | 'stale number'

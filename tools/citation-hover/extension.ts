@@ -28,11 +28,33 @@ function repoRoot(file: string): string | undefined {
 /** A file's path in the repo at `root`, `/`-separated as the resolver keys it. */
 const repoPath = (root: string, uri: vscode.Uri) => relative(root, uri.fsPath).split(sep).join('/')
 
+/** What the hover calls, by name: knip counts a module used only as `typeof` as all of it used. */
+interface Resolver {
+  reads: {
+    citable: typeof Reads.citable
+    listRepo: typeof Reads.listRepo
+    readRepo: typeof Reads.readRepo
+  }
+  citations: {
+    citedAt: typeof Citations.citedAt
+    citationSpans: typeof Citations.citationSpans
+    citersIn: typeof Citations.citersIn
+    citersOf: typeof Citations.citersOf
+    lineOfId: typeof Citations.lineOfId
+    fileLinks: typeof Citations.fileLinks
+    fileLinkAt: typeof Citations.fileLinkAt
+    symbolLinks: typeof Citations.symbolLinks
+    symbolLinkAt: typeof Citations.symbolLinkAt
+    nameProblems: typeof Citations.nameProblems
+  }
+  check: { checkCitations: typeof Check.checkCitations }
+}
+
 /** A document's repo, the resolver's modules there, its path in it, the repo's paths, and its files as the editors hold them. */
 interface Repo {
   root: string
-  citations: typeof Citations
-  check: typeof Check
+  citations: Resolver['citations']
+  check: Resolver['check']
   path: string
   paths: string[]
   files: Map<string, string>
@@ -44,7 +66,7 @@ async function opened(document: vscode.TextDocument): Promise<Repo | undefined> 
   if (!root) return undefined
   // Cached once loaded, so a change to the resolver needs a window reload.
   const load = (module: string) => import(pathToFileURL(join(root, resolverDir, module)).href)
-  const reads: typeof Reads = await load('repo.ts')
+  const reads: Resolver['reads'] = await load('repo.ts')
   const path = repoPath(root, document.uri)
   if (!reads.citable(path)) return undefined
   const paths = reads.listRepo(root)
@@ -55,8 +77,8 @@ async function opened(document: vscode.TextDocument): Promise<Repo | undefined> 
     if (open.isDirty && files.has(at)) files.set(at, open.getText())
   }
   files.set(path, document.getText())
-  const citations: typeof Citations = await load('citations.ts')
-  const check: typeof Check = await load('check.ts')
+  const citations: Resolver['citations'] = await load('citations.ts')
+  const check: Resolver['check'] = await load('check.ts')
   return { root, citations, check, path, paths, files }
 }
 

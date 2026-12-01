@@ -174,7 +174,7 @@ export function checkCitations(
         )
       if (c.fragment && !c.shownNumber && target.number)
         report.problems.push(problem('missing number', `${c.raw} lands on §${target.number}`))
-      if (!isCode(path) || c.inHoverNote) continue
+      if (!isCode(path) || c.inDocComment) continue
       const key = `${c.doc}:${target.line}`
       const first = landed.get(key)
       if (first) report.problems.push(problem('cited twice', `${c.raw}, also on line ${first}`))

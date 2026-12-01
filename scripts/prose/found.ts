@@ -26,7 +26,7 @@ export interface Doc {
   targets: Target[]
 }
 
-interface Citation extends Span {
+export interface Citation extends Span {
   file: string
   /** A doc's bare name (`TESTING.md`), or a skill file's repo path. */
   doc: string
@@ -39,8 +39,8 @@ interface Citation extends Span {
   form: 'id' | 'prose' | 'short'
   /** The `§N` a link or a plain `DOC.md#id (§N)` shows, which must match where its fragment lands. */
   shownNumber?: string
-  /** In a `/** *\/` note, which is read on hover away from the file, so may repeat a citation. */
-  inHoverNote: boolean
+  /** In a doc comment, which is read on hover away from the file, so may repeat a citation. */
+  inDocComment: boolean
   raw: string
   /** What it lands on, once resolved. */
   target?: Target
@@ -54,7 +54,7 @@ interface Citation extends Span {
 interface Passage {
   text: string
   placeAt: (offset: number) => Place
-  hoverNote: boolean
+  docComment: boolean
 }
 
 const codeExtensions = new Set(['.ts', '.vue', '.js', '.css', '.jsonc'])
@@ -146,14 +146,14 @@ function commentPassage({ start, column, text }: Comment): Passage {
       const i = starts.findLastIndex(({ at }) => at <= offset)
       return { line: start + i, column: starts[i].column + offset - starts[i].at }
     },
-    hoverNote: text.startsWith('/**'),
+    docComment: text.startsWith('/**'),
   }
 }
 
 /** Where a file's citations can be: a doc whole, or each of code's comments. */
 function passages(file: string, text: string): Passage[] {
   if (isCode(file)) return (fileComments(file, text) ?? []).map(commentPassage)
-  return [{ text, placeAt: (offset) => placeAt(text, offset), hoverNote: false }]
+  return [{ text, placeAt: (offset) => placeAt(text, offset), docComment: false }]
 }
 
 /** A code span, in a doc or a comment alike; an empty one pairs its backticks too. */
@@ -180,7 +180,7 @@ function passageCitations(file: string, passage: Passage, names: string[]): Cita
     const start = passage.placeAt(m.index!)
     const end = passage.placeAt(m.index! + m[0].length)
     const raw = m[0].replace(/\s+/g, ' ')
-    found.push({ file, start, end, raw, inHoverNote: passage.hoverNote, form, ...cited })
+    found.push({ file, start, end, raw, inDocComment: passage.docComment, form, ...cited })
   }
   const doc = String.raw`(?:\b(${alt})\.md|(${skillFile}))`
   const section = String.raw`§\s?(\d+(?:\.\d+)*)`

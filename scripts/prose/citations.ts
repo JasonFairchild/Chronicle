@@ -5,6 +5,7 @@ import { extname } from 'node:path'
 import { fileComments, type Place, type Span } from './comments.ts'
 import { type Declaration } from './declarations.ts'
 import {
+  type Citation,
   type CodeSpan,
   type Doc,
   docKey,
@@ -24,20 +25,6 @@ export interface Section {
   text: string
 }
 
-/** A target's lines, through the end of its section or bullet. */
-function section(doc: Doc, target: Target): Section {
-  const lines = doc.text.split(/\r?\n/).slice(target.line - 1, target.endLine)
-  return { doc: doc.path, line: target.line, text: lines.join('\n').trimEnd() }
-}
-
-/** The lines a citation lands on, read as the check reads one in a doc. */
-export function citedText(files: Map<string, string>, citation: string): Section | undefined {
-  const docs = readDocs(files)
-  const [cited] = resolvedCitations('', citation, docs)
-  if (!cited?.target) return undefined
-  return section(docs.get(cited.doc)!, cited.target)
-}
-
 /** A citation's span, and the section it lands on unless it dangles. */
 export interface Cited extends Span {
   section?: Section
@@ -45,12 +32,39 @@ export interface Cited extends Span {
   context?: Section
 }
 
+/** A span alone, without the doc and target a citation carries besides. */
+const spanOf = ({ start, end }: Span): Span => ({ start, end })
+
+/** A target's lines, through the end of its section or bullet. */
+function section(doc: Doc, target: Target): Section {
+  const lines = doc.text.split(/\r?\n/).slice(target.line - 1, target.endLine)
+  return { doc: doc.path, line: target.line, text: lines.join('\n').trimEnd() }
+}
+
+/** A citation as written, its whitespace run together, and in which form. */
+export interface Written extends Cited {
+  raw: string
+  form: Citation['form']
+}
+
+/** Each citation in text away from its file, as a hover shows a doc comment, where a `§N` alone names no doc. */
+export function citationsIn(files: Map<string, string>, text: string): Written[] {
+  const docs = readDocs(files)
+  return resolvedCitations('', text, docs).map((c) => ({
+    ...spanOf(c),
+    raw: c.raw,
+    form: c.form,
+    section: c.target && section(docs.get(c.doc)!, c.target),
+  }))
+}
+
+/** The lines a citation lands on. */
+export const citedText = (files: Map<string, string>, citation: string): Section | undefined =>
+  citationsIn(files, citation)[0]?.section
+
 const before = (a: Place, b: Place) => a.line < b.line || (a.line === b.line && a.column < b.column)
 
 const within = (at: Place, { start, end }: Span) => !before(at, start) && before(at, end)
-
-/** A span alone, without the doc and target a citation carries besides. */
-const spanOf = ({ start, end }: Span): Span => ({ start, end })
 
 /** The nearest target above one whose lines hold all of its own. */
 function container({ targets }: Doc, target: Target): Target | undefined {
@@ -184,7 +198,7 @@ export function fileLinks(
 
 /**
  * A file's opening: a doc's before its first section, past any front matter, or code's `//` header
- * and the note on the export named for its file (CLAUDE.md#file-header (§2.3)).
+ * and the doc comment on the export named for its file (CLAUDE.md#file-header (§2.3)).
  */
 function headOf(path: string, text: string): string | undefined {
   if (extname(path) === '.md') {
@@ -207,11 +221,11 @@ function headOf(path: string, text: string): string | undefined {
   const named = name[0].toUpperCase() + name.slice(1)
   const declares =
     /^export\s+(?:default\s+)?(?:async\s+)?(?:function|const|let|class|interface|type)\s+(\w+)/
-  const noteOn = (n: string) =>
+  const docCommentOn = (n: string) =>
     comments.find((c) => c.text.startsWith('/**') && declares.exec(lines[c.end] ?? '')?.[1] === n)
-  const note = [name, named, `use${named}`].map(noteOn).find(Boolean)
-  const noted = note?.text.replace(/^\/\*\*\s*|\s*\*\/$/g, '').replace(/^\s*\* ?/gm, '')
-  return [header, noted].filter(Boolean).join('\n\n') || undefined
+  const docComment = [name, named, `use${named}`].map(docCommentOn).find(Boolean)
+  const documented = docComment?.text.replace(/^\/\*\*\s*|\s*\*\/$/g, '').replace(/^\s*\* ?/gm, '')
+  return [header, documented].filter(Boolean).join('\n\n') || undefined
 }
 
 /** The file link over a place in one of `files`, with the head of the file it opens, if it has one. */

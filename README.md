@@ -98,7 +98,9 @@ The citation hover (`tools/citation-hover/`) makes citations navigable in VS Cod
 - **Citations** are underlined. Hover one to see what it cites; open that with Ctrl+click or F12, or peek with Alt+F12.
 - **A cited heading or rule** is underlined dotted, and hovering it lists what cites it. A CodeLens above it counts its citers in docs and in comments, and clicking it opens them in a peek list, as "N references" does on code.
 - **A code span naming a repo file** opens the same way, and its hover shows the file's opening. It can name the file by its path, or by a name with its extension that only one file has.
-- **A code span naming a declaration** (`reconstructEntryState`, `Container.member`) opens the same way, and its hover shows what hovering the declaration itself would, TypeScript's signature and note included. A cited declaration gets the same CodeLens and citer list.
+- **A code span naming a declaration** (`reconstructEntryState`, `Container.member`) opens the same way, and its hover shows what hovering the declaration itself would, TypeScript's signature and doc comment included. A cited declaration gets the same CodeLens and citer list.
+- **A citation inside a hover**, as in a cited section, a file's opening or TypeScript's text for a declaration, is a link too, when written by id.
+- **In code, hovering a name** whose doc comment cites a doc adds a link to each citation beside TypeScript's own hover, which shows them only as text.
 - **Problems show as you type.** A citation the check would fail is marked as an error. The check's two comparisons against git HEAD don't run here; pre-commit runs them. A backticked name that could mean several declarations is marked as information, with a quick fix for each way to write it that names just one.
 
 To install it, run `npm run hover:package`, then in VS Code's Extensions tab, near the top, click **…** ("Views and More Actions...") › **Install from VSIX…** on `node_modules/.tmp/citation-hover.vsix`. It runs the repo's own resolver, so a change there needs only **Developer: Reload Window**; a change to the extension needs packaging again.

@@ -9,14 +9,18 @@ import * as vscode from 'vscode'
 
 import type * as Check from '../../scripts/prose/check.ts'
 import type * as Citations from '../../scripts/prose/citations.ts'
-import type { Span } from '../../scripts/prose/comments.ts'
+import type { Place, Span } from '../../scripts/prose/comments.ts'
 import type { Declaration } from '../../scripts/prose/declarations.ts'
 import type * as Reads from '../../scripts/prose/repo.ts'
 
 const resolverDir = 'scripts/prose'
 
-/** The line an id sits on in a repo file, if it has it. */
-type LineOf = (path: string, id: string) => number | undefined
+/** What opening the links in shown text looks up in the repo. */
+interface Lookups {
+  /** The line an id sits on in a repo file, if it has it. */
+  lineOf: (path: string, id: string) => number | undefined
+  citedIn: (text: string) => Citations.Written[]
+}
 
 /** The nearest folder above a file holding the resolver, so other projects are left alone. */
 function repoRoot(file: string): string | undefined {
@@ -41,6 +45,7 @@ interface Resolver {
     citersIn: typeof Citations.citersIn
     citersOf: typeof Citations.citersOf
     lineOfId: typeof Citations.lineOfId
+    citationsIn: typeof Citations.citationsIn
     fileLinks: typeof Citations.fileLinks
     fileLinkAt: typeof Citations.fileLinkAt
     symbolLinks: typeof Citations.symbolLinks
@@ -106,24 +111,52 @@ function followKey(): string {
   return mac ? 'Cmd' : 'Ctrl'
 }
 
-/** A section's relative links, outside code spans, made absolute, with an `#id` as its line. */
-function linksOpened(root: string, doc: string, text: string, lineOf: LineOf): string {
-  return text.replace(/`[^`\n]*`|\]\(([^)\s]+)\)/g, (match, href?: string) => {
+/**
+ * The citations in shown text to make links: each by id that lands, but one already a Markdown link.
+ * A citation in prose fails the check, and can share its span with another.
+ */
+const linkable = (cited: Citations.Written[]) =>
+  cited.filter(
+    (c): c is Citations.Written & { section: Citations.Section } =>
+      !!c.section && c.form === 'id' && !c.raw.startsWith('['),
+  )
+
+/** A place's offset in text, its lines split at `\n` as the resolver's places count them. */
+const offsetOf = (text: string, { line, column }: Place) =>
+  text
+    .split('\n')
+    .slice(0, line - 1)
+    .reduce((offset, each) => offset + each.length + 1, column)
+
+/** Each citation in shown text to link, made one opening its doc at the line it lands on. */
+function citationsOpened(root: string, text: string, { citedIn }: Lookups): string {
+  // From the last, so each link leaves the offsets before it where they were.
+  return linkable(citedIn(text)).reduceRight((opened, { start, end, section }) => {
+    const [from, to] = [offsetOf(text, start), offsetOf(text, end)]
+    const link = fileUri(root, section.doc, section.line).toString()
+    return `${opened.slice(0, from)}[${text.slice(from, to)}](${link})${opened.slice(to)}`
+  }, text)
+}
+
+/** A section's citations and relative links, outside code spans, opening at the line they cite. */
+function linksOpened(root: string, doc: string, text: string, lookups: Lookups): string {
+  const cited = citationsOpened(root, text, lookups)
+  return cited.replace(/`[^`\n]*`|\]\(([^)\s]+)\)/g, (match, href?: string) => {
     if (!href || /^[a-z][\w+.-]*:/i.test(href)) return match
     const [path, id] = href.split('#')
     const file = path ? posix.join(posix.dirname(doc), path) : doc
-    return `](${fileUri(root, file, id ? lineOf(file, id) : undefined).toString()})`
+    return `](${fileUri(root, file, id ? lookups.lineOf(file, id) : undefined).toString()})`
   })
 }
 
 /** Where a citation lands, linked, then the section itself, and a rule's context below it. */
-function citedHover(root: string, cited: Citations.Cited, lineOf: LineOf) {
+function citedHover(root: string, cited: Citations.Cited, lookups: Lookups) {
   const { section, context } = cited
   if (!section) return new vscode.Hover('This citation lands nowhere.', range(cited))
   const text = context ? `${section.text}\n\n---\n\n${context.text}` : section.text
   const link = lineLink(root, section.doc, section.line)
   const md = new vscode.MarkdownString(`§ ${link} · ${followKey()}+click to open\n\n---\n\n`)
-  md.appendMarkdown(linksOpened(root, section.doc, text, lineOf))
+  md.appendMarkdown(linksOpened(root, section.doc, text, lookups))
   return new vscode.Hover(md, range(cited))
 }
 
@@ -138,14 +171,14 @@ function linkHeader(icon: string, link: string) {
 }
 
 /** The file a code span names, linked, then its head. */
-function fileHover(root: string, link: Citations.FileLink, lineOf: LineOf) {
+function fileHover(root: string, link: Citations.FileLink, lookups: Lookups) {
   const header = linkHeader('file', `[${link.path}](${fileUri(root, link.path).toString()})`)
   const head =
-    link.head && new vscode.MarkdownString(linksOpened(root, link.path, link.head, lineOf))
+    link.head && new vscode.MarkdownString(linksOpened(root, link.path, link.head, lookups))
   return new vscode.Hover(head ? [header, head] : header, range(link))
 }
 
-/** Hovers this extension asks for at a declaration, which it leaves to the others there. */
+/** Places this extension asks the other providers about, which it leaves to them. */
 const forwarding = new Set<string>()
 
 /** A place in a file, as a key, whatever line a file link's URI opens it at. */
@@ -165,21 +198,34 @@ const symbolIcons: Record<Declaration['kind'], string> = {
   enumMember: 'symbol-enum-member',
 }
 
-/** The declaration a code span names, linked, then every other hover at it: TypeScript's signature and note, and any other extension's. */
-async function symbolHover(root: string, link: Citations.SymbolLink) {
-  const { path, start, kind } = link.declaration
-  const uri = fileUri(root, path)
-  const at = new vscode.Position(start.line - 1, start.column)
+/** Every other provider's hover at a place, TypeScript's among them, asked without this extension answering. */
+async function othersAt(uri: vscode.Uri, at: vscode.Position) {
   const key = placeKey(uri, at)
   forwarding.add(key)
   try {
     const hovers: vscode.Hover[] =
       (await vscode.commands.executeCommand('vscode.executeHoverProvider', uri, at)) ?? []
-    const header = linkHeader(symbolIcons[kind], lineLink(root, path, start.line))
-    return new vscode.Hover([header, ...hovers.flatMap((h) => h.contents)], range(link))
+    return hovers.flatMap((h) => h.contents)
   } finally {
     forwarding.delete(key)
   }
+}
+
+/**
+ * The declaration a code span names, linked, then every other hover at it: TypeScript's signature
+ * and doc comment, and any other extension's, each citation in them opening where it lands.
+ */
+async function symbolHover(root: string, link: Citations.SymbolLink, lookups: Lookups) {
+  const { path, start, kind } = link.declaration
+  const contents = await othersAt(
+    fileUri(root, path),
+    new vscode.Position(start.line - 1, start.column),
+  )
+  for (const part of contents)
+    if (part instanceof vscode.MarkdownString)
+      part.value = citationsOpened(root, part.value, lookups)
+  const header = linkHeader(symbolIcons[kind], lineLink(root, path, start.line))
+  return new vscode.Hover([header, ...contents], range(link))
 }
 
 /** A citer in a doc, a skill or a plan, rather than in a code file's comment. */
@@ -218,9 +264,33 @@ function citersHover(root: string, { lead, citers }: Citations.Citers) {
 }
 
 /**
+ * In code, a link to each citation in the hover TypeScript shows there, which has them only as text:
+ * read from that hover, so a name with no doc comment of its own, as a parameter, shows none.
+ */
+async function useHover(
+  document: vscode.TextDocument,
+  cursor: vscode.Position,
+  root: string,
+  lookups: Lookups,
+) {
+  const word = document.getWordRangeAtPosition(cursor)
+  if (!word) return undefined
+  const parts = await othersAt(document.uri, cursor)
+  const text = parts.map((p) => (p instanceof vscode.MarkdownString ? p.value : '')).join('\n\n')
+  const links = linkable(lookups.citedIn(text)).map(
+    ({ raw, section }) => `[${raw}](${fileUri(root, section.doc, section.line).toString()})`,
+  )
+  if (!links.length) return undefined
+  return new vscode.Hover(
+    new vscode.MarkdownString(`§ Its doc comment cites ${links.join(', ')}`),
+    word,
+  )
+}
+
+/**
  * What the citation under the cursor cites, else the file or declaration a code span there names,
- * else who cites the heading, rule or declaration there: a span in a cited heading is the narrower
- * thing hovered.
+ * else who cites the heading, rule or declaration there, else in code the citations in the hover
+ * TypeScript shows: a span in a cited heading is the narrower thing hovered.
  */
 async function provideHover(document: vscode.TextDocument, cursor: vscode.Position) {
   if (forwarding.has(placeKey(document.uri, cursor))) return undefined
@@ -228,15 +298,19 @@ async function provideHover(document: vscode.TextDocument, cursor: vscode.Positi
   if (!repo) return undefined
   const { root, citations, path, paths, files } = repo
   const at = place(cursor)
-  const lineOf: LineOf = (file, id) => citations.lineOfId(files, file, id)
+  const lookups: Lookups = {
+    lineOf: (file, id) => citations.lineOfId(files, file, id),
+    citedIn: (text) => citations.citationsIn(files, text),
+  }
   const cited = citations.citedAt(files, path, at)
-  if (cited) return citedHover(root, cited, lineOf)
+  if (cited) return citedHover(root, cited, lookups)
   const link = citations.fileLinkAt(files, paths, path, at)
-  if (link) return fileHover(root, link, lineOf)
+  if (link) return fileHover(root, link, lookups)
   const symbol = citations.symbolLinkAt(files, path, at)
-  if (symbol) return symbolHover(root, symbol)
+  if (symbol) return symbolHover(root, symbol, lookups)
   const citers = citations.citersOf(files, path, at)
-  return citers && citersHover(root, citers)
+  if (citers) return citersHover(root, citers)
+  return inDoc(path) ? undefined : useHover(document, cursor, root, lookups)
 }
 
 /** A definition opening `file` at a place, the whole of `origin` its link. */

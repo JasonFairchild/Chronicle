@@ -414,7 +414,7 @@ describe('checkCitations', () => {
     })
   })
 
-  it('lets each /** */ note cite a rule again, since each is read alone on hover', () => {
+  it('lets each doc comment cite a rule again, since each is read alone on hover', () => {
     const code = [
       '/** Seals once (GUIDE.md#fail-first (§4)). */',
       'export function seal() {}',

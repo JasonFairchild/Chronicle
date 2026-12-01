@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  citationsIn,
   citationSpans,
   citedAt,
   citedText,
@@ -79,6 +80,49 @@ describe('citedText', () => {
 
   it('returns nothing for a citation that lands nowhere', () => {
     expect(citedText(files, 'GUIDE.md#renamed-away')).toBeUndefined()
+  })
+})
+
+describe('citationsIn', () => {
+  const files = repo({ 'GUIDE.md': guide })
+
+  it('finds each citation in a doc comment by its place in the text, with where it lands', () => {
+    const comment =
+      'Turns a selection into an anchor\n(GUIDE.md#never-mock (§4.1)), see GUIDE.md#coverage.'
+    expect(citationsIn(files, comment)).toEqual([
+      {
+        raw: 'GUIDE.md#never-mock (§4.1)',
+        form: 'id',
+        start: { line: 2, column: 1 },
+        end: { line: 2, column: 27 },
+        section: expect.objectContaining({ doc: 'GUIDE.md', line: 5 }),
+      },
+      {
+        raw: 'GUIDE.md#coverage',
+        form: 'id',
+        start: { line: 2, column: 34 },
+        end: { line: 2, column: 51 },
+        section: expect.objectContaining({ doc: 'GUIDE.md', line: 9 }),
+      },
+    ])
+  })
+
+  it('finds a dangling citation with nothing it lands on', () => {
+    expect(citationsIn(files, 'GUIDE.md#renamed-away')).toEqual([
+      {
+        raw: 'GUIDE.md#renamed-away',
+        form: 'id',
+        start: { line: 1, column: 0 },
+        end: { line: 1, column: 21 },
+        section: undefined,
+      },
+    ])
+  })
+
+  it('tells a citation in prose from one by id', () => {
+    expect(citationsIn(files, 'As GUIDE.md §4.1 says.')).toMatchObject([
+      { raw: 'GUIDE.md §4.1', form: 'prose' },
+    ])
   })
 })
 
@@ -441,25 +485,25 @@ describe('fileLinkAt', () => {
       'Shows one entry.',
     ],
     [
-      "the note on the export named for its file, past a helper's",
+      "the doc comment on the export named for its file, past a helper's",
       'src/useThing.ts',
       useThing,
       'Things, kept.\nAcross lines.',
     ],
     [
-      'a header and that note, both',
+      'a header and that doc comment, both',
       'src/both.ts',
       '// Why this file.\n\n/** The class it holds. */\nexport class Both {}',
       'Why this file.\n\nThe class it holds.',
     ],
     [
-      "a store's note on its `use` export, not on one only containing its name",
+      "a store's doc comment on its `use` export, not on one only containing its name",
       'src/thingsStore.ts',
       '/** A key. */\nexport const thingsStoreKey = 1\n\n/** Things, stored. */\nexport const useThingsStore = 1',
       'Things, stored.',
     ],
     [
-      'nothing from a note on another export',
+      'nothing from a doc comment on another export',
       'src/f.ts',
       '/** On fs. */\nexport const fs = 1',
       undefined,

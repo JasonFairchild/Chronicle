@@ -8,8 +8,8 @@ import { docToPlainText, type EntryDocument } from './entryDocument'
 export type DiffKind = 'unchanged' | 'added' | 'removed'
 
 /**
- * One run of text that survived, arrived, or left. Concatenating every non-`removed` segment's text
- * reproduces the later version exactly; every non-`added` one reproduces the earlier.
+ * One run of text that survived, arrived, or left. Concatenating every non-removed segment's text
+ * reproduces the later version exactly; every non-added one reproduces the earlier.
  */
 export interface DiffSegment {
   kind: DiffKind
@@ -47,7 +47,7 @@ function push(segments: DiffSegment[], kind: DiffKind, text: string): void {
 
 /**
  * Aligns two token runs on their longest common subsequence, so the words that survived stay
- * `unchanged` and only the rest is reported as having left or arrived.
+ * unchanged and only the rest is reported as having left or arrived.
  *
  * `lengths[i][j]` is the LCS length of `a` from `i` and `b` from `j`, filled from the far corner
  * back so the walk forward from the origin can read the better of two futures at every step and

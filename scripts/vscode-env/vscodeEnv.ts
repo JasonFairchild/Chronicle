@@ -18,5 +18,5 @@ registerHooks({
   },
 })
 
-// Set by VS Code's extension host, and `cypress run` then fails to start its Electron app.
+// Set by VS Code's extension host, and cypress run then fails to start its Electron app.
 delete process.env.ELECTRON_RUN_AS_NODE

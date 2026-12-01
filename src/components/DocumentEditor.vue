@@ -17,7 +17,7 @@ import type { DraftChange } from '@/types/draft'
 
 const props = withDefaults(
   defineProps<{
-    /** Accessible name for the editing surface. Unused when `displayOnly`, which has none. */
+    /** Accessible name for the editing surface. Unused when displayOnly, which has none. */
     label: string
     /** Seed content, serialized. Read once, on mount: the editor owns the document after that. */
     content?: string
@@ -43,7 +43,7 @@ const props = withDefaults(
      * *there* in the document a resumed editor mounts with (AUTHORING.md#drafts).
      */
     anchorBaseContent?: string
-    /** Id of an element describing how to use this editor, wired to `aria-describedby`. */
+    /** Id of an element describing how to use this editor, wired to aria-describedby. */
     describedBy?: string
   }>(),
   {
@@ -182,7 +182,7 @@ onBeforeUnmount(() => editor.value?.destroy())
 
 /** Puts the caret in the document, for a field beside it to hand over to, such as the title. */
 function focus(): void {
-  // The view's own focus rather than `commands.focus()`, which defers to the next animation frame:
+  // The view's own focus rather than commands.focus(), which defers to the next animation frame:
   // a character typed within ~16ms would land back in the field that handed over.
   editor.value?.view.focus()
 }

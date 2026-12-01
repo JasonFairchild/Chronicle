@@ -20,7 +20,7 @@ function seedText(text: string): Promise<Entry> {
 
 /**
  * Writes what sealing `draft` would, and the timeline catches up, without a draft store around it:
- * that `seal` also removes the draft is the draft repository's contract.
+ * that `DraftRepository.seal` also removes the draft is its contract.
  */
 async function sealDraft(draft: Draft): Promise<Entry> {
   const store = useEntriesStore()

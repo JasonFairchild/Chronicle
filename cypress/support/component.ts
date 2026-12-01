@@ -13,13 +13,13 @@ import { beginTest, createTrackedPinia, endTest } from '@/testing/testStorage'
 type MountOptions = CyMountOptions<unknown> & {
   /** When given, mounts behind a real router (real routes, in-memory history) already at this path. */
   routePath?: string
-  /** With `routePath`, the router to use, for a spec that reads where the component navigated. */
+  /** With routePath, the router to use, for a spec that reads where the component navigated. */
   router?: Router
 }
 
 /**
  * The one way component specs mount something: always a fresh Pinia (every store-backed spec
- * needs it; it's an inert no-op for the ones that don't), and — only when `routePath` is given — a
+ * needs it; it's an inert no-op for the ones that don't), and — only when routePath is given — a
  * real router on the app's real route table, the spec's own if it passes one. Storage is set up by
  * the hooks below, not here.
  */

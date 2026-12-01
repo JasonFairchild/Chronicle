@@ -39,7 +39,7 @@ export class TraceRecorder {
   }
 
   /**
-   * The clock, floored at the latest instant this recorder has already used. `Date.now` can step
+   * The clock, floored at the latest instant this recorder has already used. Date.now can step
    * backwards (an NTP correction, a resume from sleep); flooring keeps each event's `at` from
    * landing before its predecessor's. The cost is that one gap reads as ~0 when the clock really
    * does move back, which is the honest answer to a clock that lied.

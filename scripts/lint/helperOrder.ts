@@ -76,7 +76,7 @@ function toUnit(statement: Statement, sourceCode: SourceCode): Unit {
   return { start, end, label, declared, helper: isPublic ? undefined : declared }
 }
 
-/** Uses above a helper, from recursion or a cycle, are left to `no-use-before-define`. */
+/** Uses above a helper, from recursion or a cycle, are left to no-use-before-define. */
 function firstUses(units: Unit[], sourceCode: SourceCode) {
   const unitAt = (position: number) =>
     units.findIndex((u) => u.start <= position && position < u.end)

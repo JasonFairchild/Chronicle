@@ -6,7 +6,7 @@ import type { MarkSet } from '@/types/markSet'
 
 /**
  * The row Dexie actually stores. `is_root` is a storage-only indexing helper and never appears
- * in the public `Entry` shape: IndexedDB cannot index a `null` property value, so a timeline root
+ * in the public `Entry` shape: IndexedDB cannot index a null property value, so a timeline root
  * (`relation_type === null`) has nothing `DexieEntryRepository.listRootEntries` could query
  * directly. This numeric flag is derived on write and stripped on every read.
  */
@@ -17,7 +17,7 @@ export interface StoredEntry extends Entry {
 /**
  * One event of a draft's log, on its own row rather than inside the draft's snapshot row: the log
  * is the one unbounded part of a draft, so it is appended to rather than rewritten on every flush.
- * `document` distinguishes a `new_related` session's two logs, which otherwise share nothing but
+ * `document` distinguishes a new_related session's two logs, which otherwise share nothing but
  * `session_id`.
  */
 export interface StoredDraftEvent {

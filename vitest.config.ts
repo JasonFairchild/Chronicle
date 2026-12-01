@@ -15,7 +15,7 @@ export default mergeConfig(
       coverage: {
         // Istanbul, not v8: v8 coverage needs Node's inspector, which Browser Mode's Playwright
         // tab doesn't expose, so it can't cover the `browser` project at all. Istanbul instruments
-        // the source itself, so it works for both projects — and it's also what `@cypress/code-coverage`
+        // the source itself, so it works for both projects — and it's also what @cypress/code-coverage
         // consumes, so Cypress coverage stays a cheap add later rather than a second provider.
         provider: 'istanbul',
         reporter: ['text', 'html'],
@@ -35,7 +35,7 @@ export default mergeConfig(
             name: 'unit',
             environment: 'node',
             setupFiles: ['./src/testing/nodeSetup.ts'],
-            // `setImmediate` stays real: fake-indexeddb schedules every request on it.
+            // setImmediate stays real: fake-indexeddb schedules every request on it.
             fakeTimers: {
               toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
             },

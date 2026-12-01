@@ -31,7 +31,7 @@ export type DraftKind = Draft extends infer D
 
 /**
  * A draft as a reload would find it: a new root entry unless `kind` says otherwise, its entry an
- * empty new one under `entry`, with no events unless given, following stored write `writeId`.
+ * empty new one under `entry`, with no events unless given, following stored write writeId.
  */
 export function makeDraft(
   sessionId: string,

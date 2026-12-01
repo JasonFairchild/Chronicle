@@ -14,7 +14,7 @@ export function plainTextDocument(text: string): EntryDocument {
   return { type: 'doc', content: paragraphs }
 }
 
-/** A document as `Entry.content` stores it. */
+/** A document as an entry stores it, in `VersionedFields.content`. */
 export function serializeDocument(doc: EntryDocument): string {
   return JSON.stringify(doc)
 }

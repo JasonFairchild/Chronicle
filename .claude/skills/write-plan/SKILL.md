@@ -12,7 +12,7 @@ description: Planning a Chronicle change that spans more than a step or two — 
    - **Doubt about feasibility:** a spike by an agent in its own worktree, reported back and thrown away, so the user's working tree is untouched.
    - **Several areas not yet read:** parallel Explore agents, so the plan's context holds conclusions rather than file dumps.
 4. **Write it in this shape:**
-   - The title, then `Status:` — the next step and any manual check or hands-on pass still to run; `git log` says what's committed. `done YYYY-MM-DD` at the end.
+   - The title, then `Status:` — the next step and any manual check or hands-on pass still to run; git log says what's committed. `done YYYY-MM-DD` at the end.
    - **Context:** why the change, in a few lines.
    - **What the writer sees change:** before and after in PRODUCT.md's terms, or "nothing". A behaviour removed, an interim rule, and what deleted code was meant for are listed here, never under Decisions. A change to how writing feels (caret, spacing, focus) names a hands-on pass before review.
    - **Decisions** that cover the whole plan, each with its why, then any rejected alternative someone would otherwise reopen. A decision that shapes one step sits in that step, led by **Decision:**. A limit is one too, with its number (CLAUDE.md#limits-are-decisions (§1.4)).

@@ -66,7 +66,7 @@ const inputClass =
     values already in use, a new one kept to choose again. The labels and hints are provisional too,
     until it's clearer what makes each field's intent obvious.
 
-    The notes carry an `aria-label` rather than a visible one. Two visible "Time" labels in one group
+    The notes carry an aria-label rather than a visible one. Two visible "Time" labels in one group
     would give two controls the same accessible name, and spelling each out in full only repeats the
     row it already sits in.
   -->

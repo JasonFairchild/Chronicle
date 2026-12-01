@@ -66,7 +66,7 @@ export class DraftUnreadableError extends Error {
 
 interface ActiveSession {
   /**
-   * Every event log lives in the recorders, joined to this only by `materialize`. Its `write_id`
+   * Every event log lives in the recorders, joined to this only by `materialize()`. Its write_id
    * is the stored write this tab last read or made, null while nothing is on disk.
    */
   draft: DraftSnapshot
@@ -559,7 +559,7 @@ export const useDraftsStore = defineStore('drafts', () => {
 
   /**
    * Called when whatever opened a session goes away — a composer unmounted, a page navigated from
-   * — without the user explicitly saving or discarding. Real work is left exactly as `flush` leaves
+   * — without the user explicitly saving or discarding. Real work is left exactly as `flush()` leaves
    * it: a resumable draft, since closing a tab must not discard it. The session itself is let go
    * once everything typed is on disk, so resuming later reads it back from there, along with
    * anything another tab added since. A failed write keeps it, or its words would go with it. A

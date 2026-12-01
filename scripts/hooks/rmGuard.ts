@@ -145,7 +145,7 @@ function absolute(target: string, cwd: string): string {
 
 /**
  * Why a Bash command's `rm` needn't reach the user, if it needn't: a target in a folder that
- * cleans itself, one in `spikes/`, which the user clears, or an `rm` buried in a compound command.
+ * cleans itself, one in spikes/, which the user clears, or an `rm` buried in a compound command.
  * It only ever refuses, so an `rm` it misses still meets the project's `ask` rule for `rm`.
  */
 export function rmGuard(

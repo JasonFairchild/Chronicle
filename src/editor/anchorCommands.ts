@@ -32,8 +32,8 @@ function sealedOf(state: EditorState): SealedAnchors {
 }
 
 /**
- * The session's own anchor at `pos`, its passage and its wording both counting, edges included.
- * Where two touch, the one ending at `pos`, which text typed there joins (`markTyped`): the first in
+ * The session's own anchor at pos, its passage and its wording both counting, edges included.
+ * Where two touch, the one ending at pos, which text typed there joins (`markTyped`): the first in
  * document order. Null outside anchor mode, where the editor seals every anchor it opens with.
  */
 export function ownAnchorAt(state: EditorState, pos: number): IndexedAnchor | null {
@@ -236,7 +236,7 @@ function typedOnPassage(
   return transaction.setMeta(ANCHOR_EDIT_META, true)
 }
 
-/** Anchor mode's `handleTextInput` (`typedOnPassage`). True when it took the text. */
+/** Anchor mode's handleTextInput (`typedOnPassage`). True when it took the text. */
 export function routeTypingOnPassage(
   view: EditorView,
   from: number,
@@ -249,7 +249,7 @@ export function routeTypingOnPassage(
 }
 
 /**
- * Anchor mode's `handleClick`: a click on the session's own passage puts the caret at the end of
+ * Anchor mode's handleClick: a click on the session's own passage puts the caret at the end of
  * its wording, as typing there would. A click on wording, edges included, keeps the caret where it
  * landed. True when it moved the caret.
  */
@@ -262,7 +262,7 @@ export function routeClickOnPassage(editor: Editor, pos: number): boolean {
   return focusAnchor(editor, anchor.anchorId)
 }
 
-/** Anchor mode's `handlePaste`: the clipboard's text, typed as one line (`typedOnPassage`). */
+/** Anchor mode's handlePaste: the clipboard's text, typed as one line (`typedOnPassage`). */
 export function pasteAsLine(view: EditorView, slice: Slice): boolean {
   const line = slice.content.textBetween(0, slice.content.size, ' ', ' ').replace(/\s*\n\s*/g, ' ')
   if (!line) return true
@@ -302,7 +302,7 @@ function typedRanges(transactions: readonly Transaction[]): { from: number; to: 
   return ranges.filter((range) => range.to > range.from) // A later deletion collapses one.
 }
 
-/** The id of the session's own anchor that `node` carries one of `markNames` for. */
+/** The id of the session's own anchor that `node` carries one of markNames for. */
 function ownAnchorOn(
   node: ProseMirrorNode | null | undefined,
   markNames: string[],
@@ -333,7 +333,7 @@ function ownAnchorBeside(
 }
 
 /**
- * Anchor mode's `appendTransaction`, which the guard relies on: text typed anywhere becomes
+ * Anchor mode's appendTransaction, which the guard relies on: text typed anywhere becomes
  * wording, carrying exactly one wording mark, its own anchor's or a fresh id's.
  *
  * Runs during an IME composition too, never deferred to its end: the guard would refuse each

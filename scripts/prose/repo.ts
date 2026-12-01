@@ -10,12 +10,12 @@ export const citable = (path: string) => extname(path) === '.md' || isCode(path)
 
 /** The citable files committed at HEAD, as path → text, by HEAD's own list, so one gone since is too. */
 export function readGitHead(): Map<string, string> {
-  // From the root, as pre-commit runs this in its `.staged/` copy, which HEAD doesn't hold.
+  // From the root, as pre-commit runs this in its .staged/ copy, which HEAD doesn't hold.
   const tree = spawnSync('git', ['ls-tree', '-r', '--full-tree', '--name-only', 'HEAD'], {
     encoding: 'utf8',
   })
   const wanted = tree.stdout.split('\n').filter((p) => p && citable(p))
-  // One `git cat-file` for them all, as a `git show` each costs seconds across the repo's code.
+  // One git cat-file for them all, as a git show each costs seconds across the repo's code.
   const listed = wanted.map((p) => `HEAD:${p}\n`).join('')
   const out = spawnSync('git', ['cat-file', '--batch'], {
     input: listed,
@@ -46,7 +46,7 @@ export function listRepo(root = '.'): string[] {
     })
     return listed.stdout.split('\n').filter((p) => p && existsSync(at(p)))
   }
-  // Pre-commit's `.staged/` copy has no `.git`, and holds only what's staged.
+  // Pre-commit's .staged/ copy has no .git, and holds only what's staged.
   const walk = (dir: string): string[] =>
     readdirSync(at(dir)).flatMap((name) => {
       const path = dir === '.' ? name : `${dir}/${name}`

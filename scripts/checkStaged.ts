@@ -1,5 +1,5 @@
 // Judges only what's staged: with other changes in the tree, checks an export of the index, so the
-// tree is never touched. `.staged/` sits in the repo so module resolution finds `node_modules`.
+// tree is never touched. .staged/ sits in the repo so module resolution finds node_modules.
 import { spawnSync } from 'node:child_process'
 import { rmSync } from 'node:fs'
 

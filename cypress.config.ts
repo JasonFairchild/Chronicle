@@ -16,7 +16,7 @@ export default defineConfig({
         // Clear of 5173 and the ports Vite walks up to. A dev server already on it fails every
         // spec with "Failed to fetch dynamically imported module", and `strictPort` never fires.
         server: { port: 5199 },
-        // Apart from the dev server's `node_modules/.vite`: Cypress adds its own plugins, which
+        // Apart from the dev server's node_modules/.vite: Cypress adds its own plugins, which
         // Vite hashes, so a shared cache was rebuilt at each switch and every spec served during
         // the rebuild failed. The parallel runner gives each worker its own.
         cacheDir: process.env.VITE_CACHE_DIR ?? 'node_modules/.vite-cypress',

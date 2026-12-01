@@ -8,9 +8,9 @@ Every record is one immutable `Entry`; updates, annotations, connections, and re
 
 | Doc | Authority on | Read before changing |
 | --- | --- | --- |
-| ENTRY_MODEL.md | entries, anchors, versions, connections | `types/entry.ts`, `src/domain/`, `src/repositories/` |
+| ENTRY_MODEL.md | entries, anchors, versions, connections | `types/entry.ts`, src/domain/, src/repositories/ |
 | AUTHORING.md | capture, marks, mark sets, drafts | `traceRecorder.ts`, `marks.ts`, `replay.ts`, `markFrames.ts`, draft stores |
-| TESTING.md | how tests are written; every file in `src/` has a spec of its own | any test, or a source file without one |
+| TESTING.md | how tests are written; every file in src/ has a spec of its own | any test, or a source file without one |
 | PRODUCT.md | behavior: built, decided, maybe | anything user-visible |
 | CHRONICLE_PLAN.md | priorities and decided engineering work | planning or scoping work |
 | ARCHITECTURE.md | the one-page diagram of layers and flow; type names by stage | adding, removing or rerouting a store, table, repository or flow; naming a shared type |
@@ -39,14 +39,14 @@ Follow a citation with `npm run cite -- '<ref>'`, which prints only what it land
 ### 3. Where code goes
 
 - <a id="top-down"></a>**3.1 -** Files read top-down. What a module exports, and a component's, store's or composable's actions, go where their topic puts them; in a component, store or composable, that's setup first, then actions in the order they're used, teardown last unless it sits beside the setup it undoes, and a `return` lists state, then actions, in file order. Every other function is a helper: it goes above its first caller, with no function between them but that caller's other helpers, in the order the caller first names them, so a file reads in the order its code runs. `helperOrder.ts` holds this, except for class methods called through `this`. A store's or composable's helper that reads none of its state goes at module level, above it, so everything inside depends on that state.
-- **3.2 -** Types live by who uses them. Shapes that are stored or cross layers go in `src/types/`; a module's own inputs, outputs and errors live beside it.
+- **3.2 -** Types live by who uses them. Shapes that are stored or cross layers go in src/types/; a module's own inputs, outputs and errors live beside it.
 
 ### 4. UI
 
-- **4.1 -** Semantics first. Native elements before ARIA; reach for a role or `aria-*` only where no element does the job (the editor's `contenteditable` body is the standing example).
+- **4.1 -** Semantics first. Native elements before ARIA; reach for a role or aria-* only where no element does the job (the editor's contenteditable body is the standing example).
 - **4.2 -** Disable a control only while its action is in flight, or while it has nothing to act on and its state says so itself, as Undo with no history. Otherwise leave it enabled and say why it can't proceed.
 
 ## <a id="landmarks"></a>Landmarks
 
-- <a id="editor-commands"></a>`src/editor/` — schema and the guarded, anchor-aware document commands live only in `extensions.ts`, `anchorIndex.ts`, `anchorCommands.ts` and `anchorGuard.ts`; a second definition or a hand-rolled transaction silently breaks "no related entry is destructive" or anchor-mode exclusivity. A component holding an `Editor` to mount it or drive TipTap UI (`DocumentEditor.vue`, `AnchorMenu.vue`) is fine.
-- <a id="composition-root"></a>`repositories/index.ts` — the composition root, reached only from stores and `useMedia` (lint holds this). Four interfaces, each with one persistent adapter that tests run too (node on `fake-indexeddb`). Entries and drafts, which SQLite will replace, each have a `.contract.ts` the replacement must also pass.
+- <a id="editor-commands"></a>src/editor/ — schema and the guarded, anchor-aware document commands live only in `extensions.ts`, `anchorIndex.ts`, `anchorCommands.ts` and `anchorGuard.ts`; a second definition or a hand-rolled transaction silently breaks "no related entry is destructive" or anchor-mode exclusivity. A component holding an `Editor` to mount it or drive TipTap UI (`DocumentEditor.vue`, `AnchorMenu.vue`) is fine.
+- <a id="composition-root"></a>`repositories/index.ts` — the composition root, reached only from stores and `useMedia` (lint holds this). Four interfaces, each with one persistent adapter that tests run too (node on fake-indexeddb). Entries and drafts, which SQLite will replace, each have a .contract.ts the replacement must also pass.

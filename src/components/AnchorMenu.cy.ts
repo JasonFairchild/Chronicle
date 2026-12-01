@@ -143,7 +143,7 @@ describe('AnchorMenu', () => {
     mountMenu(withAnchorWording(TEXT, 'anchor-1', 10, 20, 'Donner Lake'))
 
     select(25, 25)
-    // `@tiptap/vue-3` hands the menu a new state two animation frames late, and Highlight shows
+    // @tiptap/vue-3 hands the menu a new state two animation frames late, and Highlight shows
     // before that, so only Remove says the menu is ready to Tab through.
     cy.findByRole('button', { name: 'Remove anchor' }).should('be.visible')
     cy.press(Cypress.Keyboard.Keys.TAB)

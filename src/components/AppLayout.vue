@@ -7,7 +7,7 @@ import { useStoragePersistence } from '@/composables/useStoragePersistence'
 const layoutWidth = provideLayoutWidth()
 const storage = useStoragePersistence()
 
-/** Keyed on the `aria-current` RouterLink sets, so what's marked is what a screen reader hears. */
+/** Keyed on the aria-current RouterLink sets, so what's marked is what a screen reader hears. */
 const navLink =
   'hover:text-[var(--color-accent)] aria-[current=page]:text-[var(--color-accent)] aria-[current=page]:underline aria-[current=page]:underline-offset-4'
 </script>

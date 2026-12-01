@@ -29,7 +29,7 @@ export type DraftFields = Omit<VersionedFields, 'content' | 'media_refs'>
 
 /**
  * A draft whose documents are `Doc`, so one union serves with event logs and without. `parent`
- * exists only for `new_related` (anchor mode): if it gains anchors, they seal into its own
+ * exists only for new_related (anchor mode): if it gains anchors, they seal into its own
  * revision. Id fields mirror the `Entry` fields each kind writes.
  */
 type DraftOf<Doc> = {

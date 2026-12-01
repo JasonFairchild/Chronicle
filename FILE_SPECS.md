@@ -6,7 +6,7 @@ Status: not started. Coverage baseline recorded under commit 17.
 
 TESTING.md says each source file has a spec of its own, proving that file's code at its seams, and each caller proves only its wiring of it. Code review (CODE_REVIEW.md, A1) found where that wasn't so. NewEntryView.cy had become the spec for `useDraftSession` and `useSealDraft`, because "a shell is proven once through its simplest owner" let anything shared ride on its first caller. Most of its tests needed a second Pinia, App's focus handling or another tab to reach code that wasn't NewEntryView's.
 
-This plan gives every `src` file a spec of its own, merges it into its caller, or notes why it has neither. For each spec there are two steps: write it, then cut whatever it now makes redundant, wherever that is. Flows that repeat a screen's own spec are cut too. A coverage pass comes last.
+This plan gives every src file a spec of its own, merges it into its caller, or notes why it has neither. For each spec there are two steps: write it, then cut whatever it now makes redundant, wherever that is. Flows that repeat a screen's own spec are cut too. A coverage pass comes last.
 
 It is independent of the review units: each commit stands alone, so a file's spec can be written in its review unit or on its own. This file is deleted when the last commit lands, once anything that outlasts it has moved into the docs (commit 18).
 
@@ -16,9 +16,9 @@ It is independent of the review units: each commit stands alone, so a file's spe
 - **Order by value, least last.**
   - First, `useDraftSession`: its behavior is spread over four owners and needs a second Pinia to reach.
   - Then the flow cuts, since they're duplicates already.
-  - Then files with real invariants nothing proves today: the read-only related draft, an emptied detail becoming `null`, the draft helpers, the layout width.
+  - Then files with real invariants nothing proves today: the read-only related draft, an emptied detail becoming null, the draft helpers, the layout width.
   - Last, files whose behavior adapter specs or flows already reach in passing: `compareMarkSets`, the route table.
-- **Before cutting a test, check coverage for lines only it reached** (the write-tests skill, step 1). Run `npm run test:coverage` before the cut, note the source file's uncovered lines, and compare after. Coverage is Vitest only, so a Cypress mirror is cut together with its Browser Mode twin.
+- **Before cutting a test, check coverage for lines only it reached** (the write-tests skill, step 1). Run npm run test:coverage before the cut, note the source file's uncovered lines, and compare after. Coverage is Vitest only, so a Cypress mirror is cut together with its Browser Mode twin.
 - **Cutting means proving wiring, not deleting the scenario.**
   - An owner test that is part session behavior and part wiring is shrunk to the wiring: which session method a control calls, what the owner renders from the session, where it navigates, and the order its own handler does things in.
   - A test is deleted outright only when what remains is already owned elsewhere.
@@ -27,8 +27,8 @@ It is independent of the review units: each commit stands alone, so a file's spe
   - Browser project alone, with a bare TipTap `Editor`.
   - Unproven today: `excludes: ''`, `Mod-Alt-s`, and the live region.
   - Rejected for now: a third Vitest project on happy-dom/jsdom. The browser project already runs these for real.
-- **App.vue: App.flow is its spec.** `useTabLifecycle` gets its own spec for the event mapping. App.flow keeps one test per direction as App's wiring.
-- **`useTabLifecycle`: a pair with a host.** Its point is real `pagehide`/`visibilitychange`/`focus` events listened for in `onMounted`, which need a mounted instance and a browser.
+- **App.vue: App.flow is its spec.** `useTabLifecycle.ts` gets its own spec for the event mapping. App.flow keeps one test per direction as App's wiring.
+- **`useTabLifecycle.ts`: a pair with a host.** Its point is real `pagehide`/`visibilitychange`/`focus` events listened for in onMounted, which need a mounted instance and a browser.
   - Both specs mount a host component that only calls the composable, through `renderComponent` and `cy.mount`. TESTING.md pairs anything that needs a real browser, mounted or not.
   - It's the trial for a Cypress mirror with nothing user-facing mounted. If the mirror shows nothing about the runners that the Browser Mode spec doesn't, raise it with the user before dropping it.
   - The specs that mount nothing user-facing follow what it settles: the route table's (commit 14), and the Dexie and OPFS adapters', which have no mirrors yet (commit 16).
@@ -36,11 +36,11 @@ It is independent of the review units: each commit stands alone, so a file's spe
   - AppLayout provides through an exported `layoutWidthKey`. That's an app use, not a test entry point.
   - `useLayoutWidth`'s fallback ref goes. It exists only so a view mounted bare in a test can call it ([TESTING.md §5.2](TESTING.md#test-only-source)), and AppLayout always provides. With no provider it throws, which only a wiring mistake reaches. EntryDetailView's mount helpers provide a width instead.
   - `useLayoutWidth` gets a node spec under `app.runWithContext()` with `app.provide(layoutWidthKey, …)`. Vue 3.5's `provide()` does nothing outside a component and only warns; `inject()` works under `runWithContext`.
-  - EntryDetailView raising and lowering the width (its `relatedSession.isOpen` watch, and the reset in `onBeforeUnmount`) is that view's own code and is untested, so it gains a test in its pair.
+  - EntryDetailView raising and lowering the width (its `relatedSession.isOpen` watch, and the reset in onBeforeUnmount) is that view's own code and is untested, so it gains a test in its pair.
   - Rejected: a browser host spec. The file has no lifecycle hooks and no browser API, and the spec would prove the plumbing while missing the view's behavior.
 - **`useDraftSession` needs no host.**
-  - It injects nothing and has no lifecycle hooks, and Pinia's `useStore` falls back to the active Pinia. Its `DocumentEditor.vue` import is type-only.
-  - Its watcher runs in an `effectScope`, stopped after each test. The watcher fires on the pre-flush queue, so tests `await nextTick()` after `adoptChangesElsewhere()`.
+  - It injects nothing and has no lifecycle hooks, and Pinia's useStore falls back to the active Pinia. Its `DocumentEditor.vue` import is type-only.
+  - Its watcher runs in an effectScope, stopped after each test. The watcher fires on the pre-flush queue, so tests `await nextTick()` after `adoptChangesElsewhere()`.
   - After driving `anotherTab()`, switch back to the first tab's Pinia, since `sealDraft` calls `useEntriesStore()` after an await.
 - **EntryList and TimelineView each get a small pair. EntryList's `emptyMessage` prop is dropped:**
   - It came with the generated first commit (459b548), and nothing has ever passed it.
@@ -51,18 +51,18 @@ It is independent of the review units: each commit stands alone, so a file's spe
   - `main.ts`: bootstrap, outside coverage.
   - `chronicleDatabase.ts`: each index is proven by the adapter query that needs it; a missing one throws.
   - `repositories/index.ts`: every spec runs on its repositories.
-  - The type-only interface files (`entry`/`draft`/`markSet`/`mediaRepository.ts`): their contract, or for mark sets and media, their one adapter's spec.
-  - `src/testing/`, `*.d.ts`, `main.css`: not app code.
+  - The type-only interface files (`entry.ts`/`draft.ts`/`markSet.ts`/`mediaRepository.ts`): their contract, or for mark sets and media, their one adapter's spec.
+  - src/testing/, `*.d.ts`, `main.css`: not app code.
   - `App.vue`: App.flow.
   - The four editor files: until Track B.
-- **NewConnectionView is out of scope.** Item 3 removes it. Its specs aren't trimmed. New specs include `new_connection` only where a function switches on kind, for item 3 to delete.
+- **NewConnectionView is out of scope.** Item 3 removes it. Its specs aren't trimmed. New specs include new_connection only where a function switches on kind, for item 3 to delete.
 
 ## Mechanics found so far
 
 These move to the write-tests skill's `mechanics.md` in commit 18, wherever it doesn't already say them.
 
 - A composable calling `useRouter()` runs in node under `app.runWithContext()`, with a hand-built router (`useSealDraft.test.ts`).
-- `router/index.ts` can't load in node: `createWebHistory` runs at import and reads `window`. So `createTestRouter()` is browser-only.
+- `router/index.ts` can't load in node: createWebHistory runs at import and reads window. So `createTestRouter()` is browser-only.
 - A fire-and-forget `router.push` is asserted with a spy on `push`, not on the route, which hasn't moved yet when the caller resolves.
 - `router.resolve()` doesn't follow redirects; `await router.push()` does.
 
@@ -74,11 +74,11 @@ Changes one commit made to how a test is written that other specs should get too
 
 ## Commits
 
-Every commit: `npm run typecheck`, each new test seen failing first (break the line under test, run, restore), and the specs named. Browser specs run with `npm run test:browser -- <path>`, Cypress with `npm run cy:run -- --spec <path>`.
+Every commit: npm run typecheck, each new test seen failing first (break the line under test, run, restore), and the specs named. Browser specs run with `npm run test:browser -- <path>`, Cypress with `npm run cy:run -- --spec <path>`.
 
 When a commit changes how a test is written, not just what it proves, grep the other specs for the same pattern and add what turns up to "Applies beyond its file", without asking.
 
-1. **`useDraftSession` spec**, `src/composables/useDraftSession.test.ts`, node. Setup follows `draftsStore.test.ts`:
+1. **`useDraftSession` spec**, src/composables/useDraftSession.test.ts, node. Setup follows `draftsStore.test.ts`:
    - `setActivePinia(createTrackedPinia())`, over the storage `nodeSetup.ts` empties for every node spec.
    - `anotherTab()` is a second Pinia over the same repositories.
    - A same-moment conflict comes from `draftRepository.save` throwing `DraftConflictError`. Gone and quiet reloads come from the first tab's `adoptChangesElsewhere()`.
@@ -96,12 +96,12 @@ When a commit changes how a test is written, not just what it proves, grep the o
      - shows no notice for a resumed draft another tab had already changed
      - `canSave` is false for a title alone or blank words
      - field changes (`handleFieldsChange`: title and details alike) and parent changes are recorded, and nothing is recorded with no session open
-     - a bookmark reaches `drafts.addMark` and sets `bookmarkedAt`, which the next session opened, a reload from another tab, and `reset` each clear
+     - a bookmark reaches `drafts.addMark` and sets `bookmarkedAt`, which the next session opened, a reload from another tab, and `reset()` each clear
      - abandon keeps what reached disk; reset clears everything for the next entry
    - Verify: the new spec.
 
 2. **Cut the session's owners to their wiring.** Each candidate is coverage-checked first. Nothing is deleted outright. Shrink:
-   - **NewEntryView "keeps what was written, and says why, when the discard fails":** the words are still there after a failed discard. That is `handleDiscard` beginning only once `discard` resolves. Drop the alert wording, which is EntryComposer's.
+   - **NewEntryView "keeps what was written, and says why, when the discard fails":** the words are still there after a failed discard. That is `handleDiscard` beginning only once `discard()` resolves. Drop the alert wording, which is EntryComposer's.
    - **NewEntryView "reopens the draft it links to…":** that `?draft=` is resumed; its words are enough. Its title and dates move to commit 1.
    - **NewEntryView "shows a linked draft that will not reopen…":** no fresh draft over a read-only one, and one begins once it's discarded. The read-only reason moves to commit 1.
    - **NewEntryView "offers a new entry once its draft is saved or discarded elsewhere":** the Start a new entry button, plus one check that the notice shows. This is the only proof the page mounts `DraftElsewhereNotice.vue`, since commit 8 cuts App.flow's wording.
@@ -123,9 +123,9 @@ When a commit changes how a test is written, not just what it proves, grep the o
    - **Kept, after checking:**
      - EntryDetailView.flow "Version 2 of 2" (179, 200): the wait before `EntryRepository.listRevisions`.
      - "frees the entry when the page is left…": the only end-to-end proof, and a cross-screen UI check.
-   - Verify: `npm run test:browser -- .flow.` and `npm run cy:run -- --spec "src/**/*.flow.cy.ts"`.
+   - Verify: npm run test:browser -- .flow. and `npm run cy:run -- --spec "src/**/*.flow.cy.ts"`.
 
-4. **`RelatedEntryComposer.vue` pair**, on a real session begun or resumed for `new_related` on a seeded entry.
+4. **`RelatedEntryComposer.vue` pair**, on a real session begun or resumed for new_related on a seeded entry.
    - Tests:
      - two regions, "This entry" and "The related entry"
      - in anchor mode, the instructions and optional-marking hint show, and the parent editor is described by them
@@ -140,28 +140,28 @@ When a commit changes how a test is written, not just what it proves, grep the o
    - Tests:
      - each field shows its value
      - typing emits a whole new object with only that key changed (spy on `onUpdate:modelValue` in `attrs`)
-     - an emptied or blank field becomes `null`
+     - an emptied or blank field becomes null
      - `readonly` keeps values legible and unchangeable
      - `disabled` disables every input
      - the groups are named by their legends
    - Cuts: none expected. Check EntryDetailView "revises one detail…" for an "others untouched" assertion it can drop.
    - Verify: the new pair and the EntryComposer pair.
 
-6. **`types/draft.ts` spec**, `src/types/draft.test.ts`.
+6. **`types/draft.ts` spec**, src/types/draft.test.ts.
    - `versionsRevisedBy` as a table over the kinds.
    - `newDraftEntry` is empty.
    - `draftFieldsOf` drops `content` and `media_refs` and keeps the rest.
-   - `toSnapshot` and `withEvents` strip and rejoin logs: both documents for `new_related`, the entry alone otherwise.
+   - `toSnapshot` and `withEvents` strip and rejoin logs: both documents for new_related, the entry alone otherwise.
    - Cuts: none; the contracts prove adapters.
    - Verify: the new spec.
 
-7. **`draftQuery.ts` spec**, `src/router/draftQuery.test.ts`.
+7. **`draftQuery.ts` spec**, src/router/draftQuery.test.ts.
    - `draftLocation` as a table over the kinds.
    - `useDraftToResume` under `app.runWithContext()` with a hand-built memory router, as `useSealDraft.test.ts` does: a string, absent, a repeated `?draft=` → null, and following a route change.
-   - Cuts: DraftsView "lists drafts newest first…" keeps one Resume `href` of four, as wiring.
+   - Cuts: DraftsView "lists drafts newest first…" keeps one Resume href of four, as wiring.
    - Verify: the new spec and the DraftsView pair.
 
-8. **`useTabLifecycle` pair**, `src/composables/useTabLifecycle.browser.test.ts` and its `.cy.ts`, with a host. Settles the mirror trial in Decisions.
+8. **`useTabLifecycle.ts` pair**, src/composables/useTabLifecycle.browser.test.ts and its .cy.ts, with a host. Settles the mirror trial in Decisions.
    - Tests:
      - return fires on `focus` and on becoming visible, not on hiding
      - leave fires on `pagehide` and on hiding, not on showing
@@ -174,17 +174,17 @@ When a commit changes how a test is written, not just what it proves, grep the o
      - The draft label at 141 is DraftsView's.
    - Verify: the new pair and the App.flow pair.
 
-9. **`AppLayout.vue` pair, plus `dismiss` in `useStoragePersistence`'s own spec.**
+9. **`AppLayout.vue` pair, plus `dismiss()` in `useStoragePersistence`'s own spec.**
    - `useStoragePersistence.test.ts` gains: a dismissal hides the notice and is remembered across a reload (it reads the key at import). It's untested today, and AppLayout's spec mustn't be its only proof.
    - AppLayout's tests:
-     - the brand and three nav links by `href`
+     - the brand and three nav links by href
      - the storage notice shown after a refusal, and gone on Dismiss
    - `dismissed` is module state read once at import. So the nav test runs first, a single test covers refusal then Dismiss, and an `afterEach` removes `chronicle:storage-notice-dismissed`.
-   - `aria-current` is RouterLink's, and the width class is styling; neither is asserted.
+   - aria-current is RouterLink's, and the width class is styling; neither is asserted.
    - Verify: both specs.
 
 10. **`useLayoutWidth`: merge `provideLayoutWidth` into AppLayout, drop the fallback, then spec it.** The source change: AppLayout provides through an exported `layoutWidthKey`, and `useLayoutWidth` throws with no provider.
-    - `src/composables/useLayoutWidth.test.ts`, node, under `app.runWithContext()`:
+    - src/composables/useLayoutWidth.test.ts, node, under `app.runWithContext()`:
       - returns the ref provided under the key
       - throws with no provider
     - EntryDetailView's `mountDetail`, in both runners, provides a width ref through the mount's `global.provide`. The pair gains one test: that ref turns `'wide'` while the related composer is open, and back to `'normal'` after Discard and after unmount.
@@ -199,12 +199,12 @@ When a commit changes how a test is written, not just what it proves, grep the o
     - Source change: `loadRootEntries` rethrows, so `void store.loadRootEntries()` would leave an unhandled rejection that fails both runners. The call becomes `.catch(() => {})`, since `store.error` already says why, as DraftsView's `refresh` does.
     - Verify: both pairs.
 
-12. **`compareMarkSets` spec**, `src/types/markSet.test.ts`, mirroring `compareEntries` in `entry.test.ts`: by `MarkSet.created_at`, tied on `id`. The adapter spec hits the tie only by chance.
+12. **`compareMarkSets` spec**, src/types/markSet.test.ts, mirroring `compareEntries` in `entry.test.ts`: by `MarkSet.created_at`, tied on id. The adapter spec hits the tie only by chance.
     - Verify: the new spec.
 
 13. **Dropped: a media MIME helpers spec.** The helpers are private to `opfsMediaRepository.ts`, their one caller, and its spec proves a known type and the unknown fallback. Every known type round-tripping needs no case of its own: the reverse map is built from the forward one.
 
-14. **Route table spec**, `src/router/index.browser.test.ts`, in the browser since `createWebHistory` reads `window` at import, with a `.cy.ts` mirror if commit 8's earned its place. Uses `createTestRouter()`, and `await router.push(...)`, because `router.resolve()` doesn't follow redirects:
+14. **Route table spec**, src/router/index.browser.test.ts, in the browser since createWebHistory reads window at import, with a .cy.ts mirror if commit 8's earned its place. Uses `createTestRouter()`, and `await router.push(...)`, because `router.resolve()` doesn't follow redirects:
     - `/` lands on `new-entry`
     - `/entries/new` is `new-entry`, not an entry called "new"
     - `/entries/:id` passes `id` as a prop
@@ -216,7 +216,7 @@ When a commit changes how a test is written, not just what it proves, grep the o
 16. **Apply what's left under "Applies beyond its file," and mirror the adapter specs in Cypress if commit 8's mirror earned its place.** It comes before the coverage pass, so coverage measures the finished specs.
     - Verify: each spec it touched, in the runners that spec runs in.
 
-17. **Coverage pass.** `npm run test:coverage` over the whole suite. Any line the cuts left unreached either gets a test in the spec of the file it belongs to, or is judged a gap that [TESTING.md's "Coverage"](TESTING.md#coverage) says doesn't earn one. Then the full component suites once (`npm run test:browser`, `npm run cy:run`), since the cuts touched shared views.
+17. **Coverage pass.** npm run test:coverage over the whole suite. Any line the cuts left unreached either gets a test in the spec of the file it belongs to, or is judged a gap that [TESTING.md's "Coverage"](TESTING.md#coverage) says doesn't earn one. Then the full component suites once (npm run test:browser, npm run cy:run), since the cuts touched shared views.
     - Compare with the baseline taken 2026-10-23 (39 files, 431 tests):
 
       |              | Stmts             | Branch            | Funcs          | Lines             |
@@ -243,7 +243,7 @@ When a commit changes how a test is written, not just what it proves, grep the o
 
 ## Manual check
 
-In the running app (`npm run dev`), behavior is unchanged:
+In the running app (npm run dev), behavior is unchanged:
 
 - Timeline with no entries says "No entries yet. Write one from New entry."; after one is saved, it shows its card.
 - Opening a related entry widens the page to two columns, and leaving it narrows it again.

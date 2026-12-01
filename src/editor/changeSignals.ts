@@ -25,7 +25,7 @@ function insertedTextOf(transaction: Transaction): string {
  * rather than by comparing text before and after: a selection replaced by something longer would
  * net positive, missing the deletion it was.
  *
- * A `ReplaceAroundStep` is skipped: wrapping a paragraph in a list spans the whole block and puts its
+ * A ReplaceAroundStep is skipped: wrapping a paragraph in a list spans the whole block and puts its
  * content back through the gap, so its range would count the paragraph as deleted.
  */
 function removedTextOf(transaction: Transaction): number {

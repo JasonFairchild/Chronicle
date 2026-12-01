@@ -1,4 +1,4 @@
-// The document layer: one reading of an entry's stored `content`, a serialized ProseMirror
+// The document layer: one reading of an entry's stored content, a serialized ProseMirror
 // document, as plain text through `docToPlainText`, so previews, the empty check and diffs agree on
 // what an entry says. A walk over plain JSON with no TipTap, so it stays pure, runs in node, and
 // outlives whichever editor sits on top.
@@ -58,7 +58,7 @@ function isEntryDocument(value: unknown): value is EntryDocument {
 }
 
 /**
- * Reads stored content as a document. `Entry.content` is always a real serialized document — see
+ * Reads stored content as a document. `VersionedFields.content` is always a real serialized document — see
  * CLAUDE.md#no-backward-compat (§1.1) — so invalid content is a real bug and throws rather than
  * being silently reinterpreted.
  *
@@ -184,12 +184,12 @@ function anchorKey(anchors: DocumentAnchor[]): string {
  * `DocumentEditor.vue` never has to re-walk the document per signal.
  *
  * Deliberately a comparison of outcomes rather than a list of editor operations. Marks arrive as
- * `addMark`/`removeMark`, but alignment and spacing arrive as attribute steps, wrapping a paragraph
- * in a list arrives as a `replaceAround` that no step type distinguishes from a real edit, and an
+ * addMark/removeMark, but alignment and spacing arrive as attribute steps, wrapping a paragraph
+ * in a list arrives as a replaceAround that no step type distinguishes from a real edit, and an
  * anchor command produces ordinary-looking mark/node steps too — no step type is reliable, but what
  * the document says before and after always is.
  *
- * `sameAnchors` compares only `anchor_id` and `kind` (`collectAnchors`, `@/domain/anchors`),
+ * `sameAnchors` compares only `anchor_id` and `kind` (`collectAnchors`),
  * ignoring `passage`/`wording`: retyping wording moves no anchor and covers no different text, so
  * it must read as ordinary typing, which `sameText` sees, not as a structural anchor op.
  */

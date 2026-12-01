@@ -102,7 +102,7 @@ function tidy(changes: FrameChange[]): FrameChange[] {
 }
 
 /**
- * What to highlight, read from the segment's steps. Text and nodes come from `ChangeSet`, which
+ * What to highlight, read from the segment's steps. Text and nodes come from ChangeSet, which
  * cancels out anything typed and deleted again. Mark and rewrapping steps don't read as a change
  * there, so each one's range is mapped forward and clipped to where the documents differ:
  * outside that, it was undone.

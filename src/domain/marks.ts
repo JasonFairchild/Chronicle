@@ -53,11 +53,11 @@ export const DEFAULT_MARK_POLICY: MarkPolicy = {
 }
 
 /**
- * Most worth showing first: what the writer deliberately did (`manual`, then the app's distinctive
+ * Most worth showing first: what the writer deliberately did (manual, then the app's distinctive
  * actions) outranks ordinary editing, which outranks the ambient signals of timing and sentence
- * endings. `pause` describes when, not what, and co-occurs with nearly anything after a break, so
- * it must not mask a paste or a deletion as the label. `pattern` is a match the writer configured,
- * so it counts as a what.
+ * endings. The pause reason describes when, not what, and co-occurs with nearly anything after a
+ * break, so it must not mask a paste or a deletion as the label. The pattern reason is a match the
+ * writer configured, so it counts as a what.
  */
 const MARK_REASON_PRIORITY: readonly MarkReason[] = [
   'manual',
@@ -78,7 +78,7 @@ function sortByPriority(reasons: readonly MarkReason[]): MarkReason[] {
 }
 
 /**
- * Appends `mark`, or merges it into the previous mark when it lands within `minGapMs` — what keeps
+ * Appends `mark`, or merges it into the previous mark when it lands within minGapMs — what keeps
  * bolding eight words one at a time from becoming eight stops. The merged mark moves up to the end
  * of the cluster it now represents, and the reasons union. A manual mark never merges in either
  * direction: the writer placed it deliberately.
@@ -132,7 +132,7 @@ function reasonsFor(
 /**
  * Every mark `policy` finds in a session's log, in one pass.
  *
- * `deletion` is the one reason judged in retrospect: a run of deleting edits is marked when it
+ * Deletion is the one reason judged in retrospect: a run of deleting edits is marked when it
  * ends — at an edit that removes nothing, a deleting edit after a pause, a manual mark, or the end
  * of the log — and the mark sits at the run's last deleting edit, so it covers everything removed
  * in one go. It is placed before the closing event's own mark, which keeps marks in log order.

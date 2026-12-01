@@ -225,7 +225,7 @@ function aggregate(entryId: string, walk: Walk, depth: number): AggregatedEntry 
  * The pure core of the model: given the rows, it answers both "what does this entry say now" and
  * "what did it say at time T" with the same walk, which is what keeps historical reconstruction
  * from needing machinery of its own. Related entries are exposed as collections, never concatenated
- * into the parent's text — concatenating would make anchoring impossible and `content` untrue.
+ * into the parent's text — concatenating would make anchoring impossible and content untrue.
  */
 export function reconstructEntryState(
   entryId: string,

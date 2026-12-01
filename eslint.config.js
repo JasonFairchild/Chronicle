@@ -76,7 +76,7 @@ export default defineConfig(
     },
   },
   {
-    // Only the writers `testStorage.ts` drains may import `@/repositories`.
+    // Only the writers `testStorage.ts` drains may import @/repositories.
     files: ['src/**/*.{ts,vue}'],
     ignores: ['src/{stores,testing}/**', 'src/composables/useMedia.ts', 'src/**/*.{test,cy}.ts'],
     rules: {

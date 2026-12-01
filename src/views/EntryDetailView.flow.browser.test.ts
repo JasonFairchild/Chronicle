@@ -20,7 +20,7 @@ async function mountApp(path: string) {
   return renderComponent(App, { global: { plugins: [router] } })
 }
 
-/** The related entries stored on `parentId`, oldest first. */
+/** The related entries stored on parentId, oldest first. */
 async function relatedEntriesOf(parentId: string): Promise<Entry[]> {
   const descendants = await entryRepository.listDescendants(parentId)
   return descendants.filter(
@@ -155,7 +155,7 @@ describe('EntryDetailView flows (browser)', () => {
     await screen.getByRole('link', { name: 'I swam in Lake TahoeEmerald Bay at dawn' }).click()
 
     // A highlight is a mark on existing text, same as a strike, and wording rides along with it the
-    // same way — so `relationTypeForAnchors` reads it as an `update`.
+    // same way — so `relationTypeForAnchors` reads it as an update.
     await expect.element(screen.getByText('On “Lake Tahoe”, adds “Emerald Bay”')).toBeVisible()
 
     const children = await relatedEntriesOf(parent.id)

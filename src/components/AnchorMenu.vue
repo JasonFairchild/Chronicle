@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Anchor mode's controls, on TipTap's `BubbleMenu`, so positioning and show/hide timing come from
+// Anchor mode's controls, on TipTap's BubbleMenu, so positioning and show/hide timing come from
 // the library. Read off the editor's state on every render, never remembered between clicks.
 // `applyAnchorKind` decides what a kind button does, which keeps anchors exclusive
 // (PRODUCT.md#writing-related (§4.4)).
@@ -14,7 +14,7 @@ import { applyAnchorKind, ownAnchorAt, removeAnchor } from '@/editor/anchorComma
 import type { AnchorKind } from '@/types/entry'
 
 const props = defineProps<{
-  /** `@tiptap/vue-3`'s, whose state is reactive, so the anchor at the caret stays current. */
+  /** @tiptap/vue-3's, whose state is reactive, so the anchor at the caret stays current. */
   editor: Editor
 }>()
 

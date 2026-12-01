@@ -22,7 +22,7 @@ function openOtherTab() {
 
 /**
  * Hides or shows this tab as the browser would. `visibilityState` is a read-only getter on
- * `Document.prototype`, so an own property on `document` shadows it until `afterEach` deletes it.
+ * `Document.prototype`, so an own property on `document` shadows it until afterEach deletes it.
  */
 function setVisibility(state: DocumentVisibilityState): void {
   cy.document().then((doc) => {

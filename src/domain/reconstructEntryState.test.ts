@@ -8,7 +8,7 @@ import { emptyEntryDates, type Entry } from '@/types/entry'
 
 /**
  * Every test here writes plain text and reads it back through `docToPlainText`, not `.content`
- * directly — `content` is a real serialized document, and plain text is just the shorthand this
+ * directly — content is a real serialized document, and plain text is just the shorthand this
  * file writes it as. This is the fold's own correctness, not the document format's, so wrapping it
  * here keeps every test below unchanged.
  */

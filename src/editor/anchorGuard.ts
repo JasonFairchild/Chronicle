@@ -72,7 +72,7 @@ function isTyping(step: Step, before: ProseMirrorNode): boolean {
 }
 
 /**
- * Whether an editor may apply `transaction`, installed as its `filterTransaction`. Nothing changes a
+ * Whether an editor may apply `transaction`, installed as its filterTransaction. Nothing changes a
  * sealed anchor; past that, anchor commands and undo skip the typing rule, since the commands mark
  * and unmark passages and undo returns to a document the guard already allowed.
  */

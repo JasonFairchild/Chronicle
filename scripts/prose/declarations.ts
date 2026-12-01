@@ -72,7 +72,7 @@ function membersOf(s: ts.Statement): readonly ts.NamedDeclaration[] {
   return []
 }
 
-/** The body of a store or composable, a function itself or one its initializer passes, as to `defineStore`. */
+/** The body of a store or composable, a function itself or one its initializer passes, as to defineStore. */
 function setupBody(node: ts.Node): ts.Block | undefined {
   if (ts.isFunctionDeclaration(node)) return node.body
   if (!ts.isVariableDeclaration(node) || !node.initializer) return undefined

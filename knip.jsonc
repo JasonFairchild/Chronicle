@@ -1,4 +1,4 @@
-// Run as `npm run unused`, in production mode: an export only specs or src/testing/ import is
+// Run as npm run unused, in production mode: an export only specs or src/testing/ import is
 // unused. `/** @keep <why> */` keeps one on purpose, and fails the run once it gains a caller.
 {
   "entry": [

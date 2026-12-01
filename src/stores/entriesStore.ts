@@ -199,7 +199,7 @@ export const useEntriesStore = defineStore('entries', () => {
     return reconstructEntryState(id, relevant, { asOf })
   }
 
-  /** The version `versionId` names: one row read, not a fold. Throws if there is none. */
+  /** The version versionId names: one row read, not a fold. Throws if there is none. */
   async function getVersion(versionId: string | null): Promise<VersionedFields> {
     const row = versionId === null ? null : await entryRepository.getById(versionId)
     if (!row) throw new Error(`Version ${versionId} does not exist`)
@@ -208,15 +208,15 @@ export const useEntriesStore = defineStore('entries', () => {
 
   /**
    * The entries sealing a draft writes, in order, the one the draft was for last. The draft's
-   * `kind` is the only thing that decides what they are, which is why the drafts list can describe
-   * an unsealed session without opening it. Writing them is the draft repository's `seal`, so the
+   * kind is the only thing that decides what they are, which is why the drafts list can describe
+   * an unsealed session without opening it. Writing them is `DraftRepository.seal`, so the
    * draft goes in the same transaction.
    *
    * Sealing is where the authoring trace lands, and it lands on whatever was typed: a first draft
    * as much as a later revision, because both are links in the same chain.
    *
-   * `parentTrace` is the parent document's own trace, present only for an anchor-mode
-   * `new_related` draft — see AUTHORING.md#drafts. It is a second, independent trace because the
+   * parentTrace is the parent document's own trace, present only for an anchor-mode
+   * new_related draft — see AUTHORING.md#drafts. It is a second, independent trace because the
    * two are different documents with different authoring histories, sealed together.
    */
   async function inputsForDraft(

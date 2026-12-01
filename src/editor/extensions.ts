@@ -66,7 +66,7 @@ const MediaImage = Node.create({
  *
  * No color attribute: color is computed at render time (ENTRY_MODEL.md#color).
  *
- * `clearable: false` keeps Clear formatting (`unsetAllMarks`) from removing it: an anchor isn't
+ * `clearable: false` keeps Clear formatting (unsetAllMarks) from removing it: an anchor isn't
  * formatting, and only the anchor controls may take one away.
  */
 const Anchor = Mark.create({

@@ -8,7 +8,7 @@ import { createTrackedPinia } from '@/testing/testStorage'
  * `cy.mount` does for Cypress (`cypress/support/component.ts`); use this instead of importing
  * `render` directly.
  *
- * No router equivalent to `cy.mount`'s `routePath` here: Cypress needs that option to thread a
+ * No router equivalent to `cy.mount`'s routePath here: Cypress needs that option to thread a
  * router-ready promise through its command queue before mounting, but a Vitest spec can just
  * `await router.isReady()` inline before calling this, so there's nothing to wrap.
  */

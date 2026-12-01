@@ -122,7 +122,7 @@ console.log(
   `[cypress-parallel] threads=${effectiveThreads}${specList.length > 0 ? ` specs=${specList.length}` : ''}${timingsExist ? ` (timing-balanced, +${seconds(SPEC_OVERHEAD_MS)} overhead/spec)` : ''} (vite cache: ${viteCache})`,
 )
 
-// Spawned directly, not through `npm run cy:run`: Node won't spawn a `.cmd` shim without a shell.
+// Spawned directly, not through npm run cy:run: Node won't spawn a .cmd shim without a shell.
 const require = createRequire(import.meta.url)
 /** Beside its package.json: Cypress exports no path to its CLI. */
 const CYPRESS_BIN = path.join(path.dirname(require.resolve('cypress/package.json')), 'bin/cypress')

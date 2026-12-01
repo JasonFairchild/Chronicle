@@ -26,7 +26,7 @@ import { MEDIA_NODE } from '@/domain/entryDocument'
 import { toErrorMessage } from '@/utils/format'
 
 const props = defineProps<{
-  /** `@tiptap/vue-3`'s, whose state is reactive, so the controls follow the selection. */
+  /** @tiptap/vue-3's, whose state is reactive, so the controls follow the selection. */
   editor: Editor
   /** The editor's accessible name, which the toolbar's own is built from. */
   label: string
@@ -245,8 +245,8 @@ function applyLink(): void {
         click in a way that leaves focus where the handler puts it — so it is only ever caught by
         using the editor in a real browser.
 
-        Every button here is icon-only, so `aria-label` carries the accessible name on its own.
-        `title` is the mouse tooltip and never wins over `aria-label` when a name is computed.
+        Every button here is icon-only, so aria-label carries the accessible name on its own.
+        `title` is the mouse tooltip and never wins over aria-label when a name is computed.
       -->
       <button
         v-for="action in toolbarGroups.history"

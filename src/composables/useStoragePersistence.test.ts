@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as StoragePersistence from '@/composables/useStoragePersistence'
 
-/** A `navigator.storage` that grants persistence when asked, or doesn't. */
+/** A navigator.storage that grants persistence when asked, or doesn't. */
 function stubStorage(grants: boolean) {
   const storage = { persist: vi.fn(async () => grants) }
   vi.stubGlobal('navigator', { storage })

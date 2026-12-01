@@ -1,5 +1,5 @@
 // In a browser, since node has no object URLs or OPFS, but with nothing mounted: `useMedia` needs
-// only `onScopeDispose`, which an effect scope provides as a component would.
+// only onScopeDispose, which an effect scope provides as a component would.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { effectScope } from 'vue'

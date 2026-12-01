@@ -131,7 +131,7 @@ describe('AnchorMenu (browser)', () => {
     const remove = screen.getByRole('button', { name: 'Remove anchor' })
 
     selectTextRange(body.element(), 25, 25)
-    // `@tiptap/vue-3` hands the menu a new state two animation frames late, and Highlight shows
+    // @tiptap/vue-3 hands the menu a new state two animation frames late, and Highlight shows
     // before that, so only Remove says the menu is ready to Tab through.
     await expect.element(remove).toBeVisible()
     await userEvent.keyboard('{Tab}')

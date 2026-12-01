@@ -22,7 +22,7 @@ How-to that TESTING.md's rules leave to the writer: where the two runners differ
 - **Test helpers by alias** (`@/testing/…`, which lint holds): a relative path loads a second copy, whose Pinia the setup files' teardown never drains.
 - **Read a router's address before unmounting the app.** When its last app unmounts, vue-router returns it to `/`, so a reload simulated by remounting at `currentRoute.fullPath` lands at the start instead.
 - **Focus an editor before putting its caret at the start.** In either runner, `selectTextRange(el, 0, 0)` on an unfocused editor is silently undone; `selectTextRange`'s doc comment says why.
-- **In node, a write a fake timer starts can still be in flight when `vi.advanceTimersByTimeAsync` returns:** fake-indexeddb runs on real `setImmediate`. Spy on the repository call, assert it was made, and await its returned promise before reading back.
+- **In node, a write a fake timer starts can still be in flight when `vi.advanceTimersByTimeAsync` returns:** fake-indexeddb runs on real setImmediate. Spy on the repository call, assert it was made, and await its returned promise before reading back.
 - **Fail a write by stubbing the `@/repositories` binding before mounting:** `cy.stub(draftRepository, 'seal').rejects(…)`, `vi.spyOn(…).mockRejectedValue(…)`.
 - **Fixtures may record fake steps** (`{ stepType: 'replace' }`, `{ n: 1 }`) where nothing replays them; a test that types gets real ones from the editor.
 

@@ -1,5 +1,5 @@
 // Holds TESTING.md#run-app-storage (§5.3). It waits on the three stores and `useMedia` alone, the
-// only writers CLAUDE.md#composition-root lets reach `@/repositories`.
+// only writers CLAUDE.md#composition-root lets reach @/repositories.
 
 import Dexie from 'dexie'
 import { createPinia, type Pinia, type PiniaPluginContext } from 'pinia'
@@ -84,7 +84,7 @@ function trackStore(test: number) {
 export function createTrackedPinia(): Pinia {
   const pinia = createPinia()
   // Installed at once: Pinia holds a plugin back until then, and a Pinia a spec only activates
-  // (`setActivePinia`, every node spec) is otherwise never installed, so nothing would be tracked.
+  // (setActivePinia, every node spec) is otherwise never installed, so nothing would be tracked.
   createApp({}).use(pinia)
   pinia.use(trackStore(currentTest))
   return pinia

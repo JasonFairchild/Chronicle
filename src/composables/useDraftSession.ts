@@ -67,8 +67,8 @@ export function useDraftSession() {
 
   const isOpen = computed(() => sessionId.value !== null)
   /**
-   * Set while the open draft is one `resume` couldn't carry on, shown read-only. The store holds no
-   * session for it, so `discard` names the stored write itself.
+   * Set while the open draft is one `resume()` couldn't carry on, shown read-only. The store holds no
+   * session for it, so `discard()` names the stored write itself.
    */
   const unreadable = shallowRef<DraftUnreadableError | null>(null)
 
@@ -102,7 +102,7 @@ export function useDraftSession() {
    * can't be reopened has no trace to carry on, and a stale revision could never be saved.
    */
   const readOnlyReason = computed(() => {
-    if (!isOpen.value) return null // Hosts mount on `isOpen`; `abandon` leaves `unreadable` set.
+    if (!isOpen.value) return null // Hosts mount on `isOpen`; `abandon()` leaves `unreadable` set.
     if (unreadable.value) return unreadable.value.message
     if (stale.value && kind.value === 'revision') {
       return (
@@ -296,7 +296,7 @@ export function useDraftSession() {
   /**
    * Closes the session because whatever opened it is going away, keeping whatever already reached
    * disk — `draftsStore.abandonDraft` flushes what is pending and only drops a session nothing was
-   * ever typed into. The counterpart to `discard`, which is someone asking for the work to go.
+   * ever typed into. The counterpart to `discard()`, which is someone asking for the work to go.
    */
   async function abandon(): Promise<void> {
     const id = sessionId.value
@@ -333,7 +333,7 @@ export function useDraftSession() {
    * a new one. Fire and forget, matching a session's own rule that a draft already on disk survives
    * being abandoned.
    *
-   * `abandon`, never `discard`: leaving a screen is not asking for the work to go. The reason the
+   * `abandon()`, never `discard()`: leaving a screen is not asking for the work to go. The reason the
    * session has to close at all is that a save afterwards would seal against whichever entry the
    * draft still points at, and that is a reason to stop holding it, not a reason to delete it. The
    * drafts list is where it is picked up again.

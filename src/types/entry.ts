@@ -4,7 +4,7 @@ export type NarrativeRelation = 'annotation' | 'update'
 type EdgeRelation = 'connection'
 type VersionRelation = 'revision'
 
-/** `connection` and `revision` are structural; `annotation`/`update` are a label only. */
+/** Connection and revision are structural; annotation and update are a label only. */
 type RelationType = NarrativeRelation | EdgeRelation | VersionRelation
 
 export type RevisionMode = 'direct' | 'anchor'

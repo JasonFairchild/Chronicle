@@ -1,5 +1,5 @@
 // Finds a source file's comments through TypeScript's and Vue's own parsers, so a `//` in a string
-// isn't one. Shared by `npm run comments` and the citation resolver.
+// isn't one. Shared by npm run comments and the citation resolver.
 import { extname } from 'node:path'
 
 import ts from 'typescript'
@@ -44,7 +44,7 @@ export const scriptKinds: Record<string, ts.ScriptKind> = {
   '.jsonc': ts.ScriptKind.JSON,
 }
 
-/** A `.vue` file's scripts, with the rest blanked so each offset is still the file's. */
+/** A .vue file's scripts, with the rest blanked so each offset is still the file's. */
 export function vueScript(text: string): string {
   const { descriptor } = parse(text)
   let masked = text.replace(/[^\n]/g, ' ')
@@ -106,7 +106,7 @@ interface TemplateNode {
 
 const templateComment = 3 // Vue's NodeTypes.COMMENT, which compiler-sfc doesn't re-export
 
-/** A `.vue` file's template and style comments, and its script's. */
+/** A .vue file's template and style comments, and its script's. */
 function vueComments(text: string): Comment[] {
   const { descriptor } = parse(text)
   const found = comments(vueScript(text), ts.ScriptKind.TS)

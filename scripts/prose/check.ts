@@ -1,4 +1,4 @@
-// What `npm run citations` fails before each commit, and the editor shows but for what's read
+// What npm run citations fails before each commit, and the editor shows but for what's read
 // against HEAD: citations that dangle or drift, ids used twice, and names changed under code spans.
 import { type Span } from './comments.ts'
 import { type Declaration, fileDeclarations } from './declarations.ts'
@@ -89,7 +89,7 @@ function changedNames(files: Map<string, string>, gitHead: Map<string, string>, 
 
 /**
  * Every citation's problems across a repo, given as each citable file's relative `/`-separated path → text, with its
- * files as committed at git HEAD in `gitHead`, which tells a short citation a renumber left behind
+ * files as committed at git HEAD in gitHead, which tells a short citation a renumber left behind
  * and a code span a change to the code left behind.
  */
 export function checkCitations(

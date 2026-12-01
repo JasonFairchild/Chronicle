@@ -1,4 +1,4 @@
-// What the editor and `npm run cite` ask of the repo's citations and code spans: what one lands on,
+// What the editor and npm run cite ask of the repo's citations and code spans: what one lands on,
 // what cites a heading, rule or declaration, and the file or declaration a code span names.
 import { extname } from 'node:path'
 

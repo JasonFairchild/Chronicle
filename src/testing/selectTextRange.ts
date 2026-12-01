@@ -6,7 +6,7 @@
  *
  * A caret at the start (`from` and `to` both 0) needs the editor focused beforehand: within 200ms
  * of a focus event, ProseMirror reads one as the browser resetting the selection and restores its
- * own (`prosemirror-view`'s `domobserver.ts`), and focusing it again fires no event.
+ * own (prosemirror-view's domobserver.ts), and focusing it again fires no event.
  */
 export function selectTextRange(
   editorEl: HTMLElement | SVGElement,

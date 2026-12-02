@@ -8,9 +8,10 @@ Most important first, each followed by what it asks of a test.
 
 ### 1. A test is evidence of what the code does
 
-It is a specification only where it states a sentence from PRODUCT.md, AUTHORING.md or ENTRY_MODEL.md. Check behavior against the doc, not against the test. Where the two disagree, or a test pins something nothing reads, raise it; don't conform to it.
+- <a id="specification-tests"></a>**1.1 -** A test is a specification only where it states a sentence from PRODUCT.md, AUTHORING.md or ENTRY_MODEL.md: it stays true under any redesign that keeps that behavior, so changing or deleting it changes what the app promises. Every other test is a correctness test, proving how today's design does it, and able to change with deliberate and careful redesign.
+- **1.2 -** Check behavior against the doc, not against the test. Where the two disagree, or a test pins something nothing reads, raise it; don't conform to it.
 
-### <a id="spec-comprehension"></a>2. Someone should understand a test without leaving the file
+### 2. Someone should understand a test without leaving the file
 
 Tests show exactly how the app behaves, so they're where a reader learns its details. What a test needs is in its file, and as near the test as it can be, so reading one takes little jumping around.
 
@@ -26,7 +27,7 @@ Tests show exactly how the app behaves, so they're where a reader learns its det
 
 ### <a id="proven-once"></a>3. Each behavior is proven once, in the spec of the file whose code it is
 
-Tests are one design, judged together rather than file by file, at three levels. A unit spec is a non-component file's own, and a component spec is the screen alone. A flow spec is a narrow end-to-end test of files working together. One question places a test beyond a file's own spec: **does it check what was stored, or reach another screen?** Yes makes it a flow spec, unless storing is the file's own job ("Component specs").
+Tests are one design, judged together rather than file by file, at three levels. A unit spec is a non-component file's own, and a component spec is the screen alone. A flow spec is a narrow end-to-end test of files working together. One question places a test beyond a file's own spec: **does it check what was stored, or reach another screen?** Yes makes it a flow spec, unless storing is the file's own job ([Never read it back](TESTING.md#never-read-back)).
 
 - **3.1 -** Each file in src/ has a spec of its own, proving the code in it at its seams: what it takes in, what it produces, what it calls on the files it uses. The real stack beneath is how a spec acts and observes, not what it's about. A file with nothing worth proving is a candidate to merge into its caller; a definitions file whose value is the point, such as the schema or the route table, tests that value. Scripts and tools are looser (§3.7).
 - **3.2 -** For a component, what it produces is everything its screen does: every state it can show, how it responds — empty and error states, validation, what each control does there — and where it sends the writer next, even when a flow walks through them. A link is checked by its href, not followed: landing there is the destination's to prove.
@@ -36,7 +37,7 @@ Tests are one design, judged together rather than file by file, at three levels.
 - <a id="mirror-specs"></a>**3.6 -** The one deliberate duplicate is the mirror. A .browser.test.ts and its .cy.ts have the same cases, to compare the two runners: don't consolidate them.
 - <a id="script-specs"></a>**3.7 -** Outside src/, a file gets a spec of its own only when it holds many-case logic, as the citation resolver's naming rules do. One that only glues other tools together, such as `checkStaged.ts` or `renderDiagram.ts`, is proven by running it; one split from another so each reads alone, whose cases are what its consumer returns, is proven through that consumer's spec, as `found.ts` is through `citations.ts`'s.
 
-### <a id="fail-first"></a>4. A test must be proven to fail
+### 4. A test must be proven to fail
 
 A test that passes whatever the code does proves nothing.
 
@@ -51,7 +52,7 @@ A test that passes whatever the code does proves nothing.
 - <a id="run-app-storage"></a>**5.3 -** Run on the app's own storage. Specs use the composition root's real repositories from @/repositories, typed as the interfaces, never an adapter class outside that adapter's own spec. `testStorage.ts` empties them before and after every test. Node runs Dexie on fake-indexeddb, with no OPFS for media. Teardown waits for every write a test started, so a test that holds a call in flight releases it before it ends; one still running after 5s fails the test. A storage call or store action that lands after its test has ended fails the next test. Stubs restore themselves between tests.
 - **5.4 -** Mount through `cy.mount` or `renderComponent`, never `mount` or `render` directly: they give each test a fresh Pinia.
 
-### <a id="user-perspective"></a>6. Test from the user's perspective, where there is one
+### 6. Test from the user's perspective, where there is one
 
 Simulate real interaction and assert what a user can see. Where a file's output isn't on screen — a call it makes on another file, what a lifecycle hook does — assert that call directly with a spy. Don't assert what's internal to a screen: a component's own refs or methods, the store state behind what it shows, or DOM structure nobody interacts with. Where there is no user, as in a store's own spec, the file's state is its output, and asserting it is right.
 
@@ -76,7 +77,7 @@ Where each level's specs live, and how each is written. Which level a test belon
 | `*.flow.cy.ts` | Cypress | real browser | Flows, mirroring the `.flow.browser.test.ts` spec |
 | `*.contract.ts` | imported by an adapter's `.browser.test.ts` | real Chromium | What any implementation of an interface must do |
 
-### <a id="component-specs"></a>Component specs
+### Component specs
 
 They mount the component under test. Storage runs for real beneath it, but the spec treats it as an out-of-scope backend, the way a spec with request intercepts treats a server:
 
@@ -96,7 +97,7 @@ Leave a page the way the writer would, by the header's links or back through the
 
 They prove a file's code directly: many cases as a table of inputs, and timing, ordering and races driven deterministically.
 
-**A contract suite proves once what every implementation of an interface must do.** A repository gets one only once a second backend is planned for it, as entries and drafts have ([CLAUDE.md, "Landmarks"](CLAUDE.md#composition-root)); mark sets and media are proven by their one adapter's spec. Contracts run in the browser only: in node, Dexie runs on fake-indexeddb, so a contract would prove the fake rather than the adapter.
+**A contract suite proves once what every implementation of an interface must do.** A repository gets one only once a second backend is planned for it, as entries and drafts have ([CLAUDE.md's composition root](CLAUDE.md#composition-root)); mark sets and media are proven by their one adapter's spec. Contracts run in the browser only: in node, Dexie runs on fake-indexeddb, so a contract would prove the fake rather than the adapter.
 
 ## <a id="coverage"></a>Coverage
 

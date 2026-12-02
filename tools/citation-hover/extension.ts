@@ -356,23 +356,33 @@ async function provideCodeLenses(document: vscode.TextDocument) {
 /** Each ambiguous name's forms that would link it, by where its diagnostic sits, for its quick fixes. */
 const fixesAt = new Map<string, string[]>()
 
-/** A quick fix for each form that would link an ambiguous name to one of its declarations. */
+function quickFix(uri: vscode.Uri, diagnostic: vscode.Diagnostic, title: string, fix: string) {
+  const action = new vscode.CodeAction(title, vscode.CodeActionKind.QuickFix)
+  action.edit = new vscode.WorkspaceEdit()
+  action.edit.replace(uri, diagnostic.range, fix)
+  action.diagnostics = [diagnostic]
+  return action
+}
+
+/** A quick fix for each form that would link an ambiguous name to one of its declarations, and one removing an uncited id. */
 function provideCodeActions(
   document: vscode.TextDocument,
   _range: vscode.Range,
   { diagnostics: here }: vscode.CodeActionContext,
 ) {
-  return here
-    .filter((d) => d.source === 'citations' && d.code === 'ambiguous name')
-    .flatMap((d) =>
-      (fixesAt.get(placeKey(document.uri, d.range.start)) ?? []).map((fix) => {
-        const action = new vscode.CodeAction(`Write as \`${fix}\``, vscode.CodeActionKind.QuickFix)
-        action.edit = new vscode.WorkspaceEdit()
-        action.edit.replace(document.uri, d.range, fix)
-        action.diagnostics = [d]
-        return action
-      }),
-    )
+  const ours = here.filter((d) => d.source === 'citations')
+  return [
+    ...ours
+      .filter((d) => d.code === 'ambiguous name')
+      .flatMap((d) =>
+        (fixesAt.get(placeKey(document.uri, d.range.start)) ?? []).map((fix) =>
+          quickFix(document.uri, d, `Write as \`${fix}\``, fix),
+        ),
+      ),
+    ...ours
+      .filter((d) => d.code === 'uncited id')
+      .map((d) => quickFix(document.uri, d, 'Remove the uncited id', '')),
+  ]
 }
 
 /** Underlined as VS Code underlines a link it detects, so a citation, or a code span naming a file or declaration, reads as one. */
@@ -420,8 +430,9 @@ function diagnose({ root, citations, check, files }: Repo) {
   }
   // Given no git HEAD, the check leaves out its two checks against it, which pre-commit still runs.
   for (const p of check.checkCitations(files).problems) {
-    const message = `${p.kind}: ${p.detail}`
-    add(p.file, new vscode.Diagnostic(range(p), message, vscode.DiagnosticSeverity.Error))
+    const diagnostic = new vscode.Diagnostic(range(p), p.detail, vscode.DiagnosticSeverity.Error)
+    diagnostic.code = p.kind
+    add(p.file, diagnostic)
   }
   fixesAt.clear()
   for (const n of citations.nameProblems(files)) {

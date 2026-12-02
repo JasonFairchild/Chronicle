@@ -1,8 +1,10 @@
 // What npm run citations fails before each commit, and the editor shows but for what's read
-// against HEAD: citations that dangle or drift, ids used twice, and names changed under code spans.
+// against HEAD: citations that dangle or drift, ids used twice or cited nowhere, and names changed
+// under code spans.
 import { type Span } from './comments.ts'
 import { type Declaration, fileDeclarations } from './declarations.ts'
 import {
+  type Doc,
   docNames,
   findTarget,
   foundIn,
@@ -10,6 +12,7 @@ import {
   readDocs,
   resolvedCitations,
   spansIn,
+  type Target,
 } from './found.ts'
 import { byNameOf, declarationsByName, linkedPath, naming } from './naming.ts'
 
@@ -21,6 +24,7 @@ interface Problem extends Span {
     | 'missing number'
     | 'cited twice'
     | 'duplicate id'
+    | 'uncited id'
     | 'prose citation'
     | 'no id'
     | 'ambiguous'
@@ -33,6 +37,21 @@ interface Problem extends Span {
 export interface Report {
   citations: number
   problems: Problem[]
+}
+
+/** Each id no citation lands on, in any form, so a rule's last citation going is reviewed. */
+function uncitedIds(docs: Map<string, Doc>, cited: Set<Target>): Problem[] {
+  return [...docs.values()].flatMap(({ path, targets }) =>
+    targets
+      .filter((t) => t.id && !cited.has(t))
+      .map((t) => ({
+        kind: 'uncited id' as const,
+        file: path,
+        start: t.lead.start,
+        end: { ...t.lead.start, column: t.lead.start.column + `<a id="${t.id}"></a>`.length },
+        detail: `${t.id} is cited nowhere`,
+      })),
+  )
 }
 
 /** A declaration as a problem names it: `Container.name in path`. */
@@ -99,6 +118,7 @@ export function checkCitations(
   const docs = readDocs(files)
   const gitHeadDocs = readDocs(gitHead)
   const report: Report = { citations: 0, problems: [] }
+  const cited = new Set<Target>()
 
   for (const { path, targets } of docs.values()) {
     const seen = new Map<string, number>()
@@ -121,6 +141,7 @@ export function checkCitations(
     const landed = new Map<string, number>()
     for (const c of resolvedCitations(path, text, docs)) {
       report.citations++
+      if (c.target) cited.add(c.target)
       const problem = (kind: Problem['kind'], detail: string) => ({
         kind,
         file: path,
@@ -148,6 +169,7 @@ export function checkCitations(
       if (was) {
         const now = docs.get(c.doc)?.targets.find((t) => t.id === was)
         if (now?.number !== c.number) {
+          if (now) cited.add(now) // The rule it meant, not the one that took its number.
           const at = !now ? 'gone' : now.number ? `§${now.number}` : 'unnumbered'
           report.problems.push(problem('stale number', `${c.raw} was ${was} at HEAD, now ${at}`))
           continue
@@ -181,6 +203,7 @@ export function checkCitations(
       else landed.set(key, c.start.line)
     }
   }
+  report.problems.push(...uncitedIds(docs, cited))
   report.problems.push(...changedNames(files, gitHead, docNames(docs.keys())))
   return report
 }

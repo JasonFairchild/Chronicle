@@ -4,7 +4,10 @@ import { checkCitations } from './check.ts'
 
 const repo = (files: Record<string, string>) => new Map(Object.entries(files))
 
-/** A doc with a numbered principle, its numbered rules, and an unnumbered heading. */
+/**
+ * A doc with a numbered principle, its numbered rules, and an unnumbered heading, citing its own
+ * ids at its foot so none is uncited: three citations in every count it's in.
+ */
 const guide = [
   '# Guide',
   '',
@@ -17,6 +20,8 @@ const guide = [
   '## <a id="coverage"></a>Coverage',
   '',
   'Finds gaps.',
+  '',
+  'See §4, §4.1 and [Coverage](GUIDE.md#coverage).',
 ].join('\n')
 
 describe('checkCitations', () => {
@@ -43,7 +48,7 @@ describe('checkCitations', () => {
     ],
   ])('resolves %s', (_, path, text) => {
     expect(checkCitations(repo({ 'GUIDE.md': guide, [path]: text }))).toEqual({
-      citations: 1,
+      citations: 4,
       problems: [],
     })
   })
@@ -76,7 +81,7 @@ describe('checkCitations', () => {
     const report = checkCitations(repo({ 'GUIDE.md': guide, 'NOTES.md': notes }))
 
     expect(report).toMatchObject({
-      citations: 3,
+      citations: 6,
       problems: [
         {
           kind: 'dangling',
@@ -270,7 +275,7 @@ describe('checkCitations', () => {
       '- <a id="state-it"></a>**4.2 -** State what a test expects.',
     ].join('\n')
     const after = [
-      '- <a id="run-real"></a>**4.1 -** Run it for real.',
+      '- **4.1 -** Run it for real.',
       '- <a id="never-mock"></a>**4.2 -** Never mock what is in scope.',
       '- <a id="state-it"></a>**4.3 -** State what a test expects.',
     ].join('\n')
@@ -327,7 +332,7 @@ describe('checkCitations', () => {
     const notes = 'As [GUIDE.md §4.1](GUIDE.md#never-mock) says.'
 
     expect(checkCitations(repo({ 'docs/GUIDE.md': guide, 'docs/NOTES.md': notes }))).toEqual({
-      citations: 1,
+      citations: 4,
       problems: [],
     })
   })
@@ -336,7 +341,7 @@ describe('checkCitations', () => {
     const code = "const label = 'GUIDE.md#nowhere' // GUIDE.md#fail-first (§4)\nexport { label }"
 
     expect(checkCitations(repo({ 'GUIDE.md': guide, 'src/eight.ts': code }))).toEqual({
-      citations: 1,
+      citations: 4,
       problems: [],
     })
   })
@@ -345,7 +350,7 @@ describe('checkCitations', () => {
     const notes = 'Cite as `GUIDE.md#nowhere`, never `GUIDE.md §9`.'
 
     expect(checkCitations(repo({ 'GUIDE.md': guide, 'NOTES.md': notes }))).toEqual({
-      citations: 0,
+      citations: 3,
       problems: [],
     })
   })
@@ -402,7 +407,7 @@ describe('checkCitations', () => {
     )
 
     expect(report).toMatchObject({
-      citations: 4,
+      citations: 7,
       problems: [
         {
           kind: 'cited twice',
@@ -423,13 +428,21 @@ describe('checkCitations', () => {
     ].join('\n')
 
     expect(checkCitations(repo({ 'GUIDE.md': guide, 'src/ten.ts': code }))).toEqual({
-      citations: 2,
+      citations: 5,
       problems: [],
     })
   })
 
-  it('fails an id used twice in one doc, spanning the second lead', () => {
-    const doubled = '# Doubled\n\n## <a id="same"></a>One\n\n- <a id="same"></a>**Two.**'
+  it('fails an id used twice in one doc, spanning the second lead, which no citation can reach', () => {
+    const doubled = [
+      '# Doubled',
+      '',
+      '## <a id="same"></a>One',
+      '',
+      '- <a id="same"></a>**Two.**',
+      '',
+      'See [One](DOUBLED.md#same).',
+    ].join('\n')
 
     expect(checkCitations(repo({ 'DOUBLED.md': doubled })).problems).toEqual([
       {
@@ -438,6 +451,13 @@ describe('checkCitations', () => {
         start: { line: 5, column: 2 },
         end: { line: 5, column: 27 },
         detail: 'same, also on line 3',
+      },
+      {
+        kind: 'uncited id',
+        file: 'DOUBLED.md',
+        start: { line: 5, column: 2 },
+        end: { line: 5, column: 19 },
+        detail: 'same is cited nowhere',
       },
     ])
   })
@@ -453,6 +473,55 @@ describe('checkCitations', () => {
         detail: 'GUIDE.md §4.1: cite as GUIDE.md#never-mock',
       },
       { kind: 'dangling', file: 'PLAN.md', start: { line: 5 }, detail: '§9' },
+    ])
+  })
+
+  it('fails an id nothing cites, spanning its anchor', () => {
+    const lone =
+      '# Lone\n\n## <a id="kept"></a>2. Kept\n\n## <a id="orphan"></a>3. Orphan\n\nSee §2.'
+
+    expect(checkCitations(repo({ 'LONE.md': lone }))).toEqual({
+      citations: 1,
+      problems: [
+        {
+          kind: 'uncited id',
+          file: 'LONE.md',
+          start: { line: 5, column: 3 },
+          end: { line: 5, column: 22 },
+          detail: 'orphan is cited nowhere',
+        },
+      ],
+    })
+  })
+
+  it('counts a citation of any form as citing its id, a short one included, wherever its doc lives', () => {
+    const rules = [
+      '# Rules',
+      '## <a id="opening"></a>1. Opening',
+      '- <a id="clause"></a>**1.1 -** A clause.',
+      '## <a id="appendix"></a>Appendix',
+      '## <a id="stray"></a>Stray',
+    ].join('\n')
+    const self = '# Self\n\n## <a id="aims"></a>2. Aims\n\nSee §2.'
+    const skill = '# A skill\n\n## <a id="step"></a>Step'
+    const notes = '[RULES.md §1](RULES.md#opening) leads, and §1.1 follows.'
+    const code = '// RULES.md#appendix, and .claude/skills/x/SKILL.md#step\nexport {}'
+    const files = {
+      'docs/RULES.md': rules,
+      'SELF.md': self,
+      '.claude/skills/x/SKILL.md': skill,
+      'NOTES.md': notes,
+      'src/two.ts': code,
+    }
+
+    expect(checkCitations(repo(files)).problems).toEqual([
+      {
+        kind: 'uncited id',
+        file: 'docs/RULES.md',
+        start: { line: 5, column: 3 },
+        end: { line: 5, column: 21 },
+        detail: 'stray is cited nowhere',
+      },
     ])
   })
 })

@@ -20,13 +20,9 @@ export class DexieEntryRepository implements EntryRepository {
   constructor(private db: ChronicleDatabase) {}
 
   async createMany(inputs: CreateEntryInput[]): Promise<Entry[]> {
-    // One IndexedDB transaction: either every row commits or the whole write rolls back, which is
-    // what an anchor-mode seal needs (see the interface doc) — a parent revision and the related
-    // entry referencing its anchors must never land as a partial pair.
     return this.db.transaction('rw', this.db.entries, async () => {
       const staged: StoredEntry[] = []
-      const loadParent = async (id: string) =>
-        staged.find((entry) => entry.id === id) ?? (await this.db.entries.get(id))
+      const loadParent = (id: string) => this.db.entries.get(id)
       const latestVersionId = async (entryId: string) =>
         latestVersionOf(entryId, [
           ...(await this.db.entries

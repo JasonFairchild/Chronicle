@@ -15,10 +15,8 @@ export interface StoredEntry extends Entry {
 }
 
 /**
- * One event of a draft's log, on its own row rather than inside the draft's snapshot row: the log
- * is the one unbounded part of a draft, so it is appended to rather than rewritten on every flush.
- * `document` distinguishes a new_related session's two logs, which otherwise share nothing but
- * `session_id`.
+ * One event of a draft's log, on a row of its own so a flush appends rather than rewrites the log.
+ * `document` tells apart a new_related session's two logs, which share a `session_id`.
  */
 export interface StoredDraftEvent {
   session_id: string
@@ -52,7 +50,6 @@ export class ChronicleDatabase extends Dexie {
       entries:
         'id, parent_id, target_id, created_at, is_root, [parent_id+relation_type], [target_id+relation_type]',
       drafts: 'session_id, updated_at',
-      // A `drafts` row is a snapshot, holding no events; they're reassembled from here on read.
       // `session_id` alone is indexed alongside the compound key so a delete or a full-log read
       // doesn't need `document` too.
       draftEvents: '[session_id+document+index], session_id',

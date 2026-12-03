@@ -6,13 +6,9 @@ import type { CreateEntryInput, Entry } from '@/types/entry'
  */
 export interface EntryRepository {
   /**
-   * Writes several entries as one unit: either all of them land or none do.
-   *
-   * This exists for exactly one shape, and it is not a convenience. Sealing an anchor-mode session
-   * produces a parent revision carrying the new anchors and a related entry referencing them by
-   * id, and a half-written pair is nonsense in both directions — a revision whose anchors no entry
-   * explains, or an entry pointing at ids nothing in the parent carries. Ids are still allocated in
-   * array order, so the entries keep the order they were written in.
+   * The repository's only write: all of `inputs` land or none do, since an anchor-mode seal's
+   * parent revision and related entry are nonsense apart. Ids are allocated in array order, so the
+   * entries sort as given.
    */
   createMany(inputs: CreateEntryInput[]): Promise<Entry[]>
 

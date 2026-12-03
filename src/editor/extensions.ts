@@ -1,6 +1,6 @@
-// The editor schema, of the entry's body only (ENTRY_MODEL.md#fields): node and mark types, and the
-// extensions list assembled from them. Here is what an anchor *is*, and `anchorCommands.ts` what a
-// session *does* with one, kept apart so each file answers one question.
+// The editor schema, of the entry's body only (ENTRY_MODEL.md#title-field): its node and mark
+// types, and the extensions list built from them. This file says what an anchor *is*, and
+// `anchorCommands.ts` what a session *does* with one, so each file answers one question.
 
 import { Extension, type Extensions, Mark, mergeAttributes, Node } from '@tiptap/core'
 import { Fragment, type Node as ProseMirrorNode, Slice } from '@tiptap/pm/model'
@@ -232,10 +232,8 @@ export interface EntryExtensionOptions {
   /** True for an anchor-mode session: the guard lets only typing wording and anchor commands by. */
   anchorMode?: boolean
   /**
-   * The document whose anchors the guard seals, when not the one the editor opens with. In anchor
-   * mode, the document as it stood when this **session** began — for a resumed draft, the version
-   * `Draft.parent.base_version_id` names — so the anchors placed since are this session's own. See
-   * AUTHORING.md#drafts.
+   * The document whose anchors the guard seals, when not the one the editor opens with: in anchor
+   * mode, the session's base, so the anchors placed since are its own (AUTHORING.md#draft-base-version).
    */
   baseContent?: string
 }

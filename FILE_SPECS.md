@@ -55,7 +55,7 @@ It is independent of the review units: each commit stands alone, so a file's spe
   - src/testing/, `*.d.ts`, `main.css`: not app code.
   - `App.vue`: App.flow.
   - The four editor files: until Track B.
-- **NewConnectionView is out of scope.** Item 3 removes it. Its specs aren't trimmed. New specs include new_connection only where a function switches on kind, for item 3 to delete.
+- **NewConnectionView is out of scope.** Item 4 removes it. Its specs aren't trimmed. New specs include new_connection only where a function switches on kind, for item 4 to delete.
 
 ## Mechanics found so far
 

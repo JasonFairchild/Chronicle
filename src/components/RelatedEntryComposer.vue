@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // The anchor-mode composer: the parent gaining provisional anchors beside the related entry written
-// in `EntryComposer.vue`, sealed together (AUTHORING.md#drafts). The parent gets no fields, since an
-// anchor revision gains anchors and nothing else (PRODUCT.md#writing-related (§4.4)). Its own
-// component though `EntryDetailView.vue` is its only host: the two halves, and how each reads when the
-// draft is read-only, are one unit apart from what that page shows.
+// in `EntryComposer.vue`, sealed together (AUTHORING.md#draft-seals-into). The parent gets no
+// fields, as an anchor revision gains only anchors (PRODUCT.md#related-entry-save (§4.4.6)). Its
+// own component though `EntryDetailView.vue` is its only host: the two halves, and how each reads
+// when the draft is read-only, are one unit apart from what that page shows.
 
 import { useId } from 'vue'
 

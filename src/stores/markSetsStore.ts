@@ -8,18 +8,15 @@ import type { MarkSet } from '@/types/markSet'
 
 import { useEntriesStore } from './entriesStore'
 
-/**
- * Mark sets for sealed entries (AUTHORING.md#mark-sets). A draft has none: its log is still
- * growing, so it reads `deriveMarks` directly.
- */
+/** Mark sets for sealed entries only (AUTHORING.md#mark-sets). */
 export const useMarkSetsStore = defineStore('markSets', () => {
   /** The sets of whichever entry was loaded last. */
   const markSets = shallowRef<MarkSet[]>([])
 
   /**
-   * Builds a set from the entry's trace and saves it. Always a new set, since a name is a label and
-   * not a key: retuning a policy makes a new set beside the old one. Null for an entry nothing was
-   * typed into, such as an import, which has no session to mark.
+   * Builds a set from the entry's trace and saves it, or returns null for an entry with none.
+   * Always a new set, since a name is a label, not a key: a retuned policy gets a set beside the
+   * old one, under whatever name it's given.
    */
   async function createMarkSet(
     entryId: string,

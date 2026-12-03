@@ -1,6 +1,6 @@
 # Chronicle — Product Behavior
 
-What Chronicle does, mostly as the writer sees it: the answer to "what should happen when I do this?", the thing a test is written against. Plain language where it's as short; the app's own terms or a code name where that's the simplest way to say it. How records are shaped is [ENTRY_MODEL.md](./ENTRY_MODEL.md); how writing is captured is [AUTHORING.md](./AUTHORING.md); the order work happens in is [CHRONICLE_PLAN.md](./CHRONICLE_PLAN.md).
+What Chronicle does, as the writer sees it: the answer to "what should happen when I do this?", and what a specification test states, in the app's own terms and code names wherever they're shortest. How each behavior is held, and why, is [ENTRY_MODEL.md](./ENTRY_MODEL.md)'s and [AUTHORING.md](./AUTHORING.md)'s; the order work happens in is [CHRONICLE_PLAN.md](./CHRONICLE_PLAN.md).
 
 - §4 is **built**. §5 is **decided**, not built. §6 **may or may not** happen: ideas go there the moment they occur so they stop taking up room in anyone's head. §7 is decided against.
 
@@ -37,7 +37,7 @@ A change that breaks one of these is a bug even if nothing else complains.
 | **Draft** | Writing in progress. Saved as you type, invisible to the timeline until you save it. |
 | **Passage** | Text you selected inside an entry, which a related entry can be attached to. |
 
-Two words are deliberately absent from the interface: "delete", in the sense of erasing history, and "edit", in the sense of replacing what was there. Annotation and update are never asked about either — they name what a related entry turned out to be, not a choice made before writing it.
+Two words are deliberately absent from the interface: "delete", in the sense of erasing history, and "edit", in the sense of replacing what was there.
 
 ---
 
@@ -76,18 +76,18 @@ Two words are deliberately absent from the interface: "delete", in the sense of 
 ### <a id="writing-related"></a>4.4 Writing a related entry
 
 - **4.4.1 -** An entry offers **Create related entry** and **Revise entry**: one way to say something about an entry, whether or not it points at a passage.
-- **4.4.2 -** Creating a related entry opens two columns under the heading "Create related entry": the entry being written about on the left, headed as its own page heads it (its title or dateline, then its creation time and version), with how to mark it below its text; the new entry (with the same optional title and details as §4.1) on the right. This anchoring mode never mixes with revising the entry's own text ([ENTRY_MODEL.md, "Revising vs relating"](ENTRY_MODEL.md#revising-vs-relating)).
+- **4.4.2 -** Creating a related entry opens two columns under the heading "Create related entry": the entry being written about on the left, headed as its own page heads it (its title or dateline, then its creation time and version), with how to mark it below its text; the new entry (with the same optional title and details as §4.1) on the right.
 - **4.4.3 -** On the left, select a passage and a small menu offers **Highlight** or **Strike** (Ctrl+Alt+H / Ctrl+Alt+S); or place the cursor and type to propose wording right where it would go. Nothing else can change the entry's text from here.
 - **4.4.4 -** Marking is optional. A related entry that marks nothing is about the entry as a whole, and the entry is not revised at all.
-- **4.4.5 -** Wording attaches to a highlight or a strike alike, renders inline right after its passage, and reads as proposed from its colored underline, as track changes marks an insertion. It reads as part of the entry's text, so the entry's preview includes it. The underline runs under spaces, so wording that's only a space still shows; spacing around wording is whatever the author typed. A proofreader's-markup presentation (wording raised above the line, a caret on the baseline) exists but is dormant (`ANCHOR_MARKUP_MODE`): long wording overlapped trailing text on a packed line.
-- **4.4.6 -** Saving anchors the passages and the related entry together in one action. The entry gains the anchors and nothing else, as a new version counted like any revision; its previous version stays as it stood. Saving opens the related entry's own page, whose breadcrumb leads back.
+- **4.4.5 -** Wording attaches to a highlight or a strike alike, renders inline right after its passage, and reads as proposed from its colored underline, as track changes marks an insertion. It reads as part of the entry's text, so the entry's preview includes it. The underline runs under spaces, so wording that's only a space still shows; spacing around wording is whatever the author typed.
+- <a id="related-entry-save"></a>**4.4.6 -** Saving anchors the passages and the related entry together in one action. The entry gains the anchors and nothing else, as a new version counted like any revision; its previous version stays as it stood. Saving opens the related entry's own page, whose breadcrumb leads back.
 - **4.4.7 -** Annotation or update follows from what was marked, never asked: striking or proposing wording is an **update**; highlighting only, or marking nothing, is an **annotation**.
 - **4.4.8 -** Related entries can themselves be annotated, to any depth.
 - **4.4.9 -** Highlight or Strike leaves the cursor right after the passage, beside a greyed "Add wording…" placeholder. Typing there is its wording, typed into the entry like any text and outlined while the cursor is in it. Backspace, undo and paste work as in prose; a paste arrives as one line, and dropped text is ignored. There's nothing to accept: click or arrow away and the wording stays.
 - **4.4.10 -** **Undo** and **Redo** sit above the entry on the left, where they are when writing, and take back or restore anchors and wording as Ctrl+Z does.
 - **4.4.11 -** An anchor placed earlier in the same, still-open session can be returned to: clicking its passage puts the cursor at the end of its wording, and clicking the wording puts it where clicked. With the cursor there, the menu shows its kind pressed, switches highlight/strike (the same shortcuts), and removes it, wording and all. Wording with no passage offers only removing.
-- **4.4.12 -** **Anchors are exclusive.** Highlight or Strike over a selection touching an existing anchor, its passage or its wording, even partly, returns to that anchor if this session placed it, and does nothing if an earlier related entry did. Once saved, an anchor is fixed; pointing differently at the same passage means writing another related entry. Resizing an anchor isn't offered; remove and recreate it.
-- **4.4.13 -** Highlight color is a display setting, never stored with the related entry. Today it's one system scheme by anchor kind.
+- <a id="anchors-exclusive"></a>**4.4.12 -** **Anchors are exclusive.** Highlight or Strike over a selection touching an existing anchor, its passage or its wording, even partly, returns to that anchor if this session placed it, and does nothing if an earlier related entry did. Once saved, an anchor is fixed; pointing differently at the same passage means writing another related entry. Resizing an anchor isn't offered; remove and recreate it.
+- **4.4.13 -** Highlight color is a display setting: today one scheme, by anchor kind.
 
 ### <a id="revising-entry"></a>4.5 Revising an entry
 
@@ -114,9 +114,9 @@ Two words are deliberately absent from the interface: "delete", in the sense of 
 - **4.8.1 -** A **Drafts** page lists every unfinished session, so nothing is stranded invisibly.
 - **4.8.2 -** Each draft says what it would become — a new entry, a related entry on a named entry, or a revision of a named entry — with when it was last touched and a preview. It never says annotation or update, since an unsaved draft hasn't settled that (§4.4).
 - **4.8.3 -** A draft resumes where it left off, on the page it was started from, exactly as it would from there. It's saved or discarded on that page, or discarded from the list. Saving opens the entry it became, or for a revision, the entry it revised. Drafts never appear on the timeline.
-- **4.8.4 -** **A draft that isn't saving says so**, in place of the line saying it's saved, with **Try again**. Until a save lands, what's written is only in that tab, so closing or reloading it asks first. It steers the writer to reopen the draft rather than start over, which would lose its writing history.
+- <a id="draft-not-saving"></a>**4.8.4 -** **A draft that isn't saving says so**, in place of the line saying it's saved, with **Try again**. Until a save lands, what's written is only in that tab, so closing or reloading it asks first. It steers the writer to reopen the draft rather than start over, which would lose its writing history.
 - **4.8.5 -** A draft that can't be reopened (its start time won't parse) says so wherever it's resumed, and shows everything in it read-only, formatting and anchors intact, to copy before it's discarded.
-- **4.8.6 -** **One outstanding draft per entry, so versions never branch.** Opening a revision or a related entry (whose anchors revise the parent) starts a draft on that entry at once, and until it's saved or discarded the entry offers **Resume draft** in place of Revise and Create related entry, in every tab. Only one change to an entry can be in progress, the price of a history with nothing to merge. Leaving the draft without changing anything removes it; one open when its tab closes stays on the Drafts page. If the version a draft started from has been replaced anyway (only two tabs starting at the same moment get past the block), it says so once opened, or when saving a change is refused. A revision then shows read-only, as one that can't be reopened does. A related entry can still be saved with nothing marked. Either way the draft stays until it's discarded, unless nothing in it was changed.
+- <a id="one-draft-per-entry"></a>**4.8.6 -** **One outstanding draft per entry, so versions never branch.** Opening a revision or a related entry (whose anchors revise the parent) starts a draft on that entry at once, and until it's saved or discarded the entry offers **Resume draft** in place of Revise and Create related entry, in every tab. Only one change to an entry can be in progress, the price of a history with nothing to merge. Leaving the draft without changing anything removes it; one open when its tab closes stays on the Drafts page. If the version a draft started from has been replaced anyway (only two tabs starting at the same moment get past the block), it says so once opened, or when saving a change is refused. A revision then shows read-only, as one that can't be reopened does. A related entry can still be saved with nothing marked. Either way the draft stays until it's discarded, unless nothing in it was changed.
 - **4.8.7 -** **Two tabs never diverge.** Leaving a tab saves its draft at once. Returning to a tab first loads any newer version of its draft, closes one saved or discarded elsewhere and says so, and shows the entry's latest version, so nothing is revised from a stale one. If two tabs save at once, the first wins and the other shows its own text to copy.
 
 ### 4.9 Keeping it on this device
@@ -202,6 +202,10 @@ Chronicle is built for a desktop window first. Fitting narrow screens happens la
 
 - **5.10.1 -** Side-by-side columns (§4.4's two, §5.7's three) show one at a time, with a way to switch between them.
 
+### 5.11 Details
+
+- <a id="detail-picker"></a>**5.11.1 -** **Where** and **written in** (§4.1) offer the values already used, as well as taking a new one, so one place isn't spelled two ways.
+
 ---
 
 ## <a id="maybes"></a>6. May or may not
@@ -232,7 +236,7 @@ Chronicle is built for a desktop window first. Fitting narrow screens happens la
 
 ### <a id="unmistakable-anchors"></a>6.4 Making anchor ops unmistakable
 
-Ordinary formatting, strikethrough and underline included, can look like what an anchor op renders, so an anchor op has to be distinct through its own presentation. Today that rests on underline-plus-color wording; the dormant proofreader's markup (§4.4) would be stronger once it's back.
+Ordinary formatting, strikethrough and underline included, can look like what an anchor op renders, so an anchor op has to be distinct through its own presentation. Today that rests on underline-plus-color wording; wording raised above the line over a caret, as a proofreader marks it, would be stronger, once long wording no longer overlaps the text after it.
 
 - **6.4.1 -** Ordinary highlighting, belonging to no related entry, would collide with the comment anchor's yellow.
 - **6.4.2 -** Arbitrary text color, if ever added, would weaken the underline-plus-color signal.

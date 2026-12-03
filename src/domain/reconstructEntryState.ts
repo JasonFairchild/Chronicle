@@ -82,8 +82,6 @@ function historyFor(entry: Entry, index: EntryIndex, asOfIso?: string): EntryVer
   )
 
   for (const revision of revisions) {
-    // A revision is a full-state snapshot. Carrying content alone would silently drop the
-    // entry's media on every edit.
     versions.push({
       revision_id: revision.id,
       at: revision.created_at,

@@ -1,8 +1,7 @@
 <script setup lang="ts">
 // Anchor mode's controls, on TipTap's BubbleMenu, so positioning and show/hide timing come from
 // the library. Read off the editor's state on every render, never remembered between clicks.
-// `applyAnchorKind` decides what a kind button does, which keeps anchors exclusive
-// (PRODUCT.md#writing-related (§4.4)).
+// `applyAnchorKind` decides what a kind button does (PRODUCT.md#anchors-exclusive (§4.4.12)).
 
 import { Highlighter, type LucideIcon, Strikethrough, Trash2 } from '@lucide/vue'
 import { type EditorState, TextSelection } from '@tiptap/pm/state'

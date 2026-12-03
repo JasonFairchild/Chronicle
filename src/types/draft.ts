@@ -23,14 +23,14 @@ export interface DraftDocument {
 
 /**
  * The versioned fields a draft carries beside its document, which its entry is sealed with.
- * `media_refs` is derived from the document when sealing, so a stored copy could only drift.
+ * `media_refs` is left out, since a stored copy could only drift from the document.
  */
 export type DraftFields = Omit<VersionedFields, 'content' | 'media_refs'>
 
 /**
  * A draft whose documents are `Doc`, so one union serves with event logs and without. `parent`
- * exists only for new_related (anchor mode): if it gains anchors, they seal into its own
- * revision. Id fields mirror the `Entry` fields each kind writes.
+ * exists only for new_related (AUTHORING.md#draft-seals-into), with no fields beside its document,
+ * since anchor mode never changes them. Id fields mirror the `Entry` fields each kind writes.
  */
 type DraftOf<Doc> = {
   session_id: string
@@ -66,8 +66,8 @@ export type DraftEvents = Record<DraftDocumentRole, AuthoringEvent[]>
 /**
  * The existing entries a draft could write a version of, each with the version it started from.
  * While one is outstanding, nothing else is offered that could revise the same entry
- * (PRODUCT.md#drafts (§4.8)). A connection revises nothing; a related entry revises its parent
- * only once something is anchored, but that can happen at any moment, so it counts.
+ * (PRODUCT.md#one-draft-per-entry (§4.8.6)). A connection revises nothing; a related entry revises
+ * its parent only once something is anchored, but that can happen at any moment, so it counts.
  */
 export function versionsRevisedBy(
   draft: DraftSnapshot,

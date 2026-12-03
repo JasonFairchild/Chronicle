@@ -1,8 +1,8 @@
 import { compareEntries, type CreateEntryInput, type Entry } from '@/types/entry'
 
 /**
- * How an adapter hands the validator what it reads. Each is invoked only for a revision, the one
- * kind of write that needs them, so a lookup is never paid for a create that cannot violate a rule.
+ * How an adapter hands the validator what it reads, each only for a write that needs it, so a
+ * lookup is never paid for a create that cannot violate a rule.
  */
 export interface RelationLookups {
   loadParent: (id: string) => Promise<Entry | undefined>
@@ -63,14 +63,15 @@ export async function assertValidRelation(
     throw new Error('Only revisions may set a base_version_id')
   }
 
-  if (input.relation_type === 'revision' && input.parent_id) {
+  if (input.parent_id) {
     const parent = await lookups.loadParent(input.parent_id)
-    // Revisions of revisions are meaningless: a version chain is linear and belongs to the entry
-    // being revised, not to one of its snapshots.
+    // A revision is a version, not an entry: whatever would go under it goes under its entry.
     if (parent?.relation_type === 'revision') {
-      throw new Error('A revision cannot revise another revision')
+      throw new Error('A revision cannot be a parent')
     }
+  }
 
+  if (input.relation_type === 'revision' && input.parent_id) {
     // Naming the version it replaced is what keeps the chain a single line: each version's
     // predecessor is the one it was written against, not merely the one sealed before it.
     if (!input.base_version_id) {

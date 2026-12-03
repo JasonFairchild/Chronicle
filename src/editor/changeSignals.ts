@@ -21,12 +21,9 @@ function insertedTextOf(transaction: Transaction): string {
 }
 
 /**
- * Characters this change removed, measured against the document each step saw before it applied
- * rather than by comparing text before and after: a selection replaced by something longer would
- * net positive, missing the deletion it was.
- *
- * A ReplaceAroundStep is skipped: wrapping a paragraph in a list spans the whole block and puts its
- * content back through the gap, so its range would count the paragraph as deleted.
+ * `ChangeSignals.removed_chars` for this change. A ReplaceAroundStep is skipped: wrapping a
+ * paragraph in a list spans the whole block and puts its content back through the gap, so its
+ * range would count the paragraph as deleted.
  */
 function removedTextOf(transaction: Transaction): number {
   let removed = 0
@@ -42,10 +39,8 @@ function removedTextOf(transaction: Transaction): number {
 
 /**
  * The signals of `transaction`, given the document as it stands after it and anything appended.
- *
- * Formatting and anchor ops are judged by outcome, comparing the documents (`contentDelta`), since
- * no step type tells a heading, a list or an anchor command apart from a real edit. That also
- * carries `is_anchor_op` through undo and redo, whose transactions have no meta of their own.
+ * Formatting and anchor ops are read off the documents (`contentDelta`), which also carries
+ * `is_anchor_op` through undo and redo, whose transactions have no meta of their own.
  */
 export function changeSignals(transaction: Transaction, after: EntryDocument): ChangeSignals {
   const delta = contentDelta(transaction.before.toJSON() as EntryDocument, after)
@@ -55,8 +50,6 @@ export function changeSignals(transaction: Transaction, after: EntryDocument): C
     removed_chars: removedTextOf(transaction),
     is_formatting: delta.sameText && delta.sameMedia && delta.sameAnchors,
     is_anchor_op: !delta.sameAnchors,
-    // ProseMirror's paste handling sets this. A drop is `'drop'` and an inserted image has none, so
-    // neither counts as a paste (PRODUCT.md#writing-history (§4.10)).
     is_paste: transaction.getMeta('uiEvent') === 'paste',
     media_changed: !delta.sameMedia,
   }

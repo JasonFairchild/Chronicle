@@ -36,11 +36,9 @@ const props = withDefaults(
      */
     anchorMode?: boolean
     /**
-     * The document as it stood when this **session** began, in `anchor-mode` only — for a resumed
-     * draft, the version `Draft.parent.base_version_id` names. Omitted for a fresh session, where `content` is already
-     * that base. Read once, on mount, alongside `content`: it is what tells an anchor this session
-     * placed before a reload apart from one an earlier related entry sealed, since both are simply
-     * *there* in the document a resumed editor mounts with (AUTHORING.md#drafts).
+     * For a resumed anchor-mode draft, the document its session began from, passed on as
+     * `EntryExtensionOptions.baseContent`. Omitted for a fresh session, whose base is `content`.
+     * Read once, on mount, alongside `content`.
      */
     anchorBaseContent?: string
     /** Id of an element describing how to use this editor, wired to aria-describedby. */

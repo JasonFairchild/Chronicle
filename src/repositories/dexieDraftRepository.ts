@@ -24,11 +24,7 @@ function reassemble(snapshot: DraftSnapshot, rows: StoredDraftEvent[]): Draft {
   return withEvents(snapshot, { entry: byDocument('entry'), parent: byDocument('parent') })
 }
 
-/**
- * Drafts on disk, not in memory. That is the whole reason a crash costs nothing: every scheduled
- * flush lands in the same local-first store the entries use, so a closed laptop loses at most the
- * few hundred milliseconds of typing since the last one.
- */
+/** Drafts on disk, in the same local-first store the entries use. */
 export class DexieDraftRepository implements DraftRepository {
   /** Writes a seal's entries on this same connection, so one transaction can span both. */
   private entries: DexieEntryRepository
@@ -55,8 +51,6 @@ export class DexieDraftRepository implements DraftRepository {
   async save(draft: Draft): Promise<string> {
     const { session_id: sessionId } = draft
     const writeId = newId()
-    // The snapshot row never carries events: they live in `draftEvents` from here on, appended
-    // rather than rewritten, and reassembled by `getById`.
     const snapshot = { ...toSnapshot(draft), write_id: writeId }
 
     // One transaction: a crash between the two writes must not leave events on disk that the

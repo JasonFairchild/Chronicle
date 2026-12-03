@@ -118,11 +118,7 @@ export function walk(node: DocNode, visit: (node: DocNode) => void): void {
   for (const child of node.content ?? []) walk(child, visit)
 }
 
-/**
- * Every media id the document depends on, in document order and without repeats. This is what
- * fills `Entry.media_refs`, so the column is derived from the document rather than maintained
- * alongside it and able to drift from it.
- */
+/** The document's media ids, in order and without repeats: `VersionedFields.media_refs`. */
 export function collectMediaRefs(content: string | EntryDocument): string[] {
   const refs = new Set<string>()
 
@@ -154,11 +150,14 @@ export function isBlankDraft(content: string | EntryDocument, title: string | nu
   return isEmptyDocument(content) && !title?.trim()
 }
 
-/** What changed between two documents, measured as outcomes rather than as editor operations. */
+/** What changed between two documents, along the axes a change's signals are read from. */
 export interface ContentDelta {
   sameText: boolean
   sameMedia: boolean
-  /** Same anchor ids and kinds. Ignores wording text — see `contentDelta`. */
+  /**
+   * Same anchor ids and kinds, ignoring passage and wording: retyping wording moves no anchor, so
+   * it reads as typing (`sameText`), not as an anchor op.
+   */
   sameAnchors: boolean
 }
 
@@ -180,18 +179,8 @@ function anchorKey(anchors: DocumentAnchor[]): string {
 }
 
 /**
- * Compares two documents along the three axes a change's signals are read from, in one pass so
- * `DocumentEditor.vue` never has to re-walk the document per signal.
- *
- * Deliberately a comparison of outcomes rather than a list of editor operations. Marks arrive as
- * addMark/removeMark, but alignment and spacing arrive as attribute steps, wrapping a paragraph
- * in a list arrives as a replaceAround that no step type distinguishes from a real edit, and an
- * anchor command produces ordinary-looking mark/node steps too — no step type is reliable, but what
- * the document says before and after always is.
- *
- * `sameAnchors` compares only `anchor_id` and `kind` (`collectAnchors`),
- * ignoring `passage`/`wording`: retyping wording moves no anchor and covers no different text, so
- * it must read as ordinary typing, which `sameText` sees, not as a structural anchor op.
+ * Compares two documents rather than the steps between them: no step type tells a
+ * heading, a list or an anchor command apart from a real edit, but the documents always do.
  */
 export function contentDelta(a: string | EntryDocument, b: string | EntryDocument): ContentDelta {
   const before = parseDocument(a)

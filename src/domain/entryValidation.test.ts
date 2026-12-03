@@ -88,16 +88,25 @@ describe('assertValidRelation', () => {
     ).rejects.toThrow(/Only connection entries/)
   })
 
-  it('refuses a revision of a revision, because a version chain is linear', async () => {
-    const loadParent = async () => entry({ id: 'rev-1', relation_type: 'revision' })
+  it.each(['revision', 'annotation', 'update', 'connection'] as const)(
+    'refuses a %s entry under a revision, which is a version of its entry, not an entry',
+    async (relation_type) => {
+      const loadParent = async () => entry({ id: 'rev-1', relation_type: 'revision' })
 
-    await expect(
-      assertValidRelation(
-        createEntryInput({ content: 'Again', parent_id: 'rev-1', relation_type: 'revision' }),
-        { ...nothing, loadParent },
-      ),
-    ).rejects.toThrow(/cannot revise another revision/)
-  })
+      await expect(
+        assertValidRelation(
+          createEntryInput({
+            content: 'Under a version',
+            parent_id: 'rev-1',
+            relation_type,
+            target_id: relation_type === 'connection' ? 'other' : null,
+            base_version_id: relation_type === 'revision' ? 'rev-1' : null,
+          }),
+          { ...nothing, loadParent },
+        ),
+      ).rejects.toThrow(/A revision cannot be a parent/)
+    },
+  )
 
   it('allows a revision of an ordinary entry, written against its latest version', async () => {
     const loadParent = async () => entry({ id: 'root-1' })
@@ -166,12 +175,14 @@ describe('assertValidRelation', () => {
       latestVersionId: vi.fn(nothing.latestVersionId),
     }
 
+    await assertValidRelation(createEntryInput({ content: 'Root' }), lookups)
+    expect(lookups.loadParent).not.toHaveBeenCalled()
+
     await assertValidRelation(
       createEntryInput({ content: 'Note', parent_id: 'root-1', relation_type: 'annotation' }),
       lookups,
     )
-
-    expect(lookups.loadParent).not.toHaveBeenCalled()
+    expect(lookups.loadParent).toHaveBeenCalledExactlyOnceWith('root-1')
     expect(lookups.latestVersionId).not.toHaveBeenCalled()
   })
 })

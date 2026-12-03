@@ -25,14 +25,14 @@ import { useEntriesStore } from './entriesStore'
 
 /**
  * How long typing may go unpersisted. Short enough that a crash costs a fraction of a sentence,
- * long enough that a fast typist is not writing to disk on every keystroke. Autosave, unrelated to
- * marks: flushing is about never losing work.
+ * long enough that a fast typist is not writing to disk on every keystroke.
  */
 const DRAFT_FLUSH_MS = 300
 
 /**
  * What a session starts from. Revising or relating to an entry starts from its aggregate, the
- * current version, which is where the draft's base version and its seeded fields come from.
+ * current version, which seeds the document and its base version, and for a revision every field,
+ * so whatever the writer leaves alone saves unchanged.
  */
 export type BeginDraftInput =
   | { kind: 'new_root' }
@@ -135,7 +135,7 @@ function materialize(entry: ActiveSession): Draft {
   })
 }
 
-/** Whether a draft holds an entry against other drafts while open (PRODUCT.md#drafts (§4.8)). */
+/** Whether an open draft bars others on its entry (PRODUCT.md#one-draft-per-entry (§4.8.6)). */
 function claimsEntry(draft: DraftSnapshot): boolean {
   return versionsRevisedBy(draft).length > 0
 }
@@ -149,10 +149,9 @@ function startingDocument(entry: AggregatedEntry): Omit<DraftDocument, 'events'>
 }
 
 /**
- * A new session's snapshot. Revising starts from a copy of the current version, so whatever the
- * writer leaves alone saves unchanged. Each `DraftDocument.base_version_id` names the version its
- * document starts from and never moves: that version is what a trace replays from, and for the
- * parent also what `anchorsPlacedSince` diffs against.
+ * A new session's snapshot. Each `DraftDocument.base_version_id` names the version its document
+ * starts from and never moves: that version is what a trace replays from, and for the parent also
+ * what `anchorsPlacedSince` diffs against.
  */
 function startingSnapshot(
   start: BeginDraftInput,
@@ -489,11 +488,10 @@ export const useDraftsStore = defineStore('drafts', () => {
   }
 
   /**
-   * The explicit user action that ends a session: the immutable entries holding the final snapshot
-   * and the completed traces, written in the same transaction that removes the draft. Never an idle
-   * timeout — until someone seals, the work stays a draft, recoverable and absent from every
-   * timeline. A refused seal keeps the session open and its draft on disk; refused for another
-   * tab's write, the session catches up with it instead (`adoptStored`).
+   * The explicit user action that ends a session (PRODUCT.md#deliberate-history (§2.5)): the
+   * immutable entries holding the final snapshot and the completed traces, written as the draft is
+   * removed (`DraftRepository.seal`). A refused seal keeps the session open and its draft on disk;
+   * refused for another tab's write, the session catches up with it instead (`adoptStored`).
    */
   async function sealDraft(sessionId: string): Promise<Entry> {
     const entry = requireActive(sessionId)

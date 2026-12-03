@@ -19,10 +19,7 @@ export function serializeDocument(doc: EntryDocument): string {
   return JSON.stringify(doc)
 }
 
-/**
- * Plain text as stored content. A title is never part of it: a title is a sibling field on the
- * entry (ENTRY_MODEL.md#fields).
- */
+/** Plain text as stored content, never holding a title (ENTRY_MODEL.md#title-field). */
 export function textContent(body: string): string {
   return serializeDocument(plainTextDocument(body))
 }

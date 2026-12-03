@@ -81,7 +81,7 @@ Where each level's specs live, and how each is written. Which level a test belon
 
 They mount the component under test. Storage runs for real beneath it, but the spec treats it as an out-of-scope backend, the way a spec with request intercepts treats a server:
 
-- **Seed it** through the repository interface before mounting, with what the component needs. Entries go in with `seedEntry`, through `EntryRepository.createMany` as the app writes them.
+- **Seed it** through the repository interface before mounting, with what the component needs. Entries go in with `seedEntry`.
 - **Fail it** by stubbing one repository method to reject, as an intercept would answer with a 500, when what the screen shows for a failure is the point.
 - <a id="never-read-back"></a>**Never read it back.** If a spec needs storage to see a result, first ask whether the screen should show it; what reached storage is a flow's to check. The exception is a unit whose job is storing, such as `useMedia`, or `EditorToolbar.vue` storing an attached image: what it stores is its output, so its spec reads it back.
 

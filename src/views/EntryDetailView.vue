@@ -75,9 +75,9 @@ const revisionSession = useDraftSession()
 const relatedSession = useDraftSession()
 
 /**
- * A draft that could revise this entry, left open earlier. While there is one, Revise and Create
- * related entry give way to resuming it, so two drafts never write versions against one start
- * (PRODUCT.md#drafts (§4.8)). Read off the drafts list, which saving or discarding a draft reloads.
+ * A draft that could revise this entry, left open earlier, which Revise and Create related entry
+ * give way to (PRODUCT.md#one-draft-per-entry (§4.8.6)). Read off the drafts list, which saving or
+ * discarding a draft reloads.
  */
 const outstandingDraft = computed<DraftSnapshot | null>(
   () =>
@@ -274,7 +274,7 @@ async function saveRevision(): Promise<void> {
 
 /**
  * Opens an anchor-mode session: two documents, the parent gaining provisional anchors and the
- * related entry's own prose, sealing atomically together (AUTHORING.md#drafts).
+ * related entry's own prose, sealed together (AUTHORING.md#draft-seals-into).
  *
  * Anchoring is optional within it. Marking nothing and simply writing produces a related entry
  * about this one at large, which is why there is one way in here rather than a separate form.

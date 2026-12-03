@@ -99,9 +99,8 @@ function relatedInput(
 }
 
 /**
- * An anchor-mode seal: a parent revision carrying the new anchors, plus the related entry
- * referencing them. Written in one `EntryRepository.createMany`, the pair can never land half-written
- * (AUTHORING.md#drafts).
+ * An anchor-mode seal (AUTHORING.md#draft-seals-into): a parent revision carrying the new anchors,
+ * plus the related entry referencing them.
  *
  * Whether it reads as an annotation or an update is derived from what was anchored rather than
  * asked for up front — see `relationTypeForAnchors`. `anchors` is likewise derived, by the
@@ -207,17 +206,9 @@ export const useEntriesStore = defineStore('entries', () => {
   }
 
   /**
-   * The entries sealing a draft writes, in order, the one the draft was for last. The draft's
-   * kind is the only thing that decides what they are, which is why the drafts list can describe
-   * an unsealed session without opening it. Writing them is `DraftRepository.seal`, so the
-   * draft goes in the same transaction.
-   *
-   * Sealing is where the authoring trace lands, and it lands on whatever was typed: a first draft
-   * as much as a later revision, because both are links in the same chain.
-   *
-   * parentTrace is the parent document's own trace, present only for an anchor-mode
-   * new_related draft — see AUTHORING.md#drafts. It is a second, independent trace because the
-   * two are different documents with different authoring histories, sealed together.
+   * The entries sealing a draft writes, in order, the one the draft was for last. Writing them is
+   * `DraftRepository.seal`, so the draft goes in the same transaction. parentTrace is the parent
+   * document's trace, for a new_related draft (AUTHORING.md#draft-seals-into).
    */
   async function inputsForDraft(
     draft: DraftSnapshot,

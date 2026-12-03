@@ -96,8 +96,8 @@ function align(a: string[], b: string[]): DiffSegment[] {
 
 /**
  * The diff between two plain strings, word by word. Public because the entry's title is plain text
- * living beside the document rather than inside it (ENTRY_MODEL.md#fields), so renaming shows up
- * here and not in `diffDocuments`.
+ * living beside the document rather than inside it (ENTRY_MODEL.md#title-field), so renaming shows
+ * up here and not in `diffDocuments`.
  *
  * Words rather than characters: a reader comparing two versions of a sentence wants to see which
  * words changed, not that the 14th character became a "t". Whitespace rides along with the words

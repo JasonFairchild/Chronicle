@@ -1,7 +1,7 @@
 // Replays a session's event log into the documents it passed through
 // (AUTHORING.md#authoring-capture). In the editor layer because a step only means something against
 // a schema, and this uses the editor's own. A step that no longer applies, because the schema moved
-// on, ends replay at the last whole event reached: the loss is scrubbing, never words.
+// on, ends replay at the last whole event reached (AUTHORING.md#snapshot-authoritative).
 
 import { getSchema } from '@tiptap/core'
 import type { Node as ProseMirrorNode, Schema } from '@tiptap/pm/model'

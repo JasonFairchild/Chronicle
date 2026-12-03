@@ -57,7 +57,7 @@ export const DEFAULT_MARK_POLICY: MarkPolicy = {
  * actions) outranks ordinary editing, which outranks the ambient signals of timing and sentence
  * endings. The pause reason describes when, not what, and co-occurs with nearly anything after a
  * break, so it must not mask a paste or a deletion as the label. The pattern reason is a match the
- * writer configured, so it counts as a what.
+ * policy asked for, so it counts as a what.
  */
 const MARK_REASON_PRIORITY: readonly MarkReason[] = [
   'manual',

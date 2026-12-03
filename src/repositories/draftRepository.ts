@@ -19,8 +19,7 @@ export function assertFollows(stored: DraftSnapshot | undefined, follows: string
 
 /**
  * The draft buffer. Unlike `EntryRepository` this one really does overwrite rows, because a live
- * session is working space rather than history — a distinction AUTHORING.md draws deliberately
- * so the append-only rule over entries stays absolute.
+ * session is working space rather than history (AUTHORING.md#drafts).
  *
  * Its own interface rather than a corner of the entry repository: drafts are keyed by session, are
  * mutable, and are deleted on sealing. Nothing they need overlaps with what an entry query does.
@@ -31,15 +30,14 @@ export function assertFollows(stored: DraftSnapshot | undefined, follows: string
 export interface DraftRepository {
   /**
    * Upserts the snapshot as a new write following `draft.write_id`, and returns the new write's
-   * id. Called on every scheduled flush, so it must be cheap — the event log is the one unbounded
-   * part of a draft, so only its tail is appended: with the write it follows confirmed, what's
-   * stored is the start of what `draft` holds.
+   * id. Called on every scheduled flush, so it must be cheap: once the write it follows is
+   * confirmed, the stored event logs are the start of `draft`'s, so only their tails are appended.
    */
   save(draft: Draft): Promise<string>
   getById(sessionId: string): Promise<Draft | null>
   /**
-   * Most recently touched first: the drafts list exists so none are stranded invisibly. Snapshots,
-   * not whole drafts — the list renders a preview line per session, not its authoring history.
+   * Most recently touched first. Snapshots, not whole drafts: the list renders a preview line per
+   * session, not its authoring history.
    */
   list(): Promise<DraftSnapshot[]>
   /**

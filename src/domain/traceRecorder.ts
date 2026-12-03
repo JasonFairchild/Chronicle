@@ -11,9 +11,7 @@ export interface AuthoringChange extends Partial<ChangeSignals> {
  * signals, and every mark the writer asks for. Which moments are worth stopping at is not decided
  * here; `deriveMarks` reads that off the log under whichever policy is asked for.
  *
- * Holds no document: the snapshot is the draft's job, and keeping the two apart is what lets the
- * snapshot stay authoritative if a schema change ever makes old steps unreplayable. The loss then
- * is scrubbing, never words.
+ * Holds no document: the snapshot is the draft's to keep (AUTHORING.md#snapshot-authoritative).
  */
 export class TraceRecorder {
   readonly sessionId: string
@@ -83,10 +81,7 @@ export class TraceRecorder {
     return recorder
   }
 
-  /**
-   * The finished trace, or null when nothing was typed — manual marks alone don't count. Null means
-   * "typing was not recorded" (an import, a seed, a fixture), never "this entry has no content".
-   */
+  /** The finished trace, or null when nothing was typed: manual marks alone don't count. */
   seal(): AuthoringTrace | null {
     if (!this.recorded.some((event) => event.kind === 'edit')) return null
 

@@ -219,7 +219,7 @@ export function runEntryRepositoryContract(
             base_version_id: revision.id,
           }),
         ]),
-      ).rejects.toThrow(/cannot revise another revision/)
+      ).rejects.toThrow(/A revision cannot be a parent/)
     })
 
     it('refuses a connection without a target and a target without a connection', async () => {

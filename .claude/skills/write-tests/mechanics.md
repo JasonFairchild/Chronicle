@@ -17,7 +17,7 @@ How-to that TESTING.md's rules leave to the writer: where the two runners differ
 ## Setup
 
 - **Listeners go in `attrs`, not `props`,** as a parent writes `@change`: `attrs: { onChange }`, in both runners.
-- **A Pinia a spec makes itself comes from `createTrackedPinia()`,** as every node store spec's does, so teardown can drain it.
+- **A Pinia a spec makes itself comes from `createTrackedPinia()`,** as every node store spec's does.
 - **Mounting with a router.** `cy.mount`'s `routePath` mounts behind the real route table; a spec that reads where the component navigated, or pushes the router itself, passes its own `createTestRouter()` as `router` and reads `cy.wrap(router).its('currentRoute.value')`, which retries. Vitest has no `routePath`: `await` the router's `push` and `isReady`, then pass it in `global.plugins`.
 - **Test helpers by alias** (`@/testing/…`, which lint holds): a relative path loads a second copy, whose Pinia the setup files' teardown never drains.
 - **Read a router's address before unmounting the app.** When its last app unmounts, vue-router returns it to `/`, so a reload simulated by remounting at `currentRoute.fullPath` lands at the start instead.

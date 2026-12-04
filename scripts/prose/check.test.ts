@@ -55,7 +55,8 @@ describe('checkCitations', () => {
 
   it('fails a prose citation of another doc, naming the id to cite where there is one', () => {
     const notes =
-      'GUIDE.md\'s §4, §4.1 and §9, GUIDE.md, "Coverage", and [GUIDE.md](GUIDE.md) §4.1.'
+      'GUIDE.md\'s §4, §4.1 and §9, GUIDE.md, "Coverage", [GUIDE.md](GUIDE.md) §4.1, and ' +
+      '[GUIDE.md](GUIDE.md), "Coverage".'
     const report = checkCitations(repo({ 'GUIDE.md': guide, 'NOTES.md': notes }))
 
     expect(report.problems.map((p) => p.detail)).toEqual([
@@ -64,6 +65,7 @@ describe('checkCitations', () => {
       "GUIDE.md's §4, §4.1 and §9",
       'GUIDE.md](GUIDE.md) §4.1: cite as GUIDE.md#never-mock',
       'GUIDE.md, "Coverage"',
+      'GUIDE.md](GUIDE.md), "Coverage"',
     ])
   })
 

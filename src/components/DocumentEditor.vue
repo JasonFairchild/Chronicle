@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The one editing surface (CLAUDE.md#editor-commands): for writing, anchor mode and showing a
-// stored document. It reports each change as a `DraftChange`, and nothing else about the draft.
+// stored document. It reports each change as a `DraftChange`, and leaves the rest of the draft to
+// `EntryComposer.vue`: a relay through here costs an emit, and each host a handler and a test.
 
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'

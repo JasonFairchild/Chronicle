@@ -198,17 +198,18 @@ function passageCitations(file: string, passage: Passage, names: string[]): Cita
   read(new RegExp(String.raw`${doc}#([\w-]+)(?:\s+\(${section}\))?`, 'g'), (m) =>
     add(m, { doc: m[1] ? `${m[1]}.md` : m[2], fragment: m[3], shownNumber: m[4] }),
   )
+  // A doc named plainly or as a link's text, shared so both prose forms read the same names.
+  const named = String.raw`\b(${alt})(?:\.md)?(?:\]\([^)]*\))?`
   const sections = new RegExp(
-    String.raw`\b(${alt})(?:\.md)?(?:\]\([^)]*\))?(?:'s|,)?\s+((?:${section})(?:(?:,\s*|\s+and\s+)${section})*)`,
+    String.raw`${named}(?:'s|,)?\s+((?:${section})(?:(?:,\s*|\s+and\s+)${section})*)`,
     'g',
   )
   read(sections, (m) => {
     for (const each of m[2].matchAll(new RegExp(section, 'g')))
       add(m, { doc: `${m[1]}.md`, number: each[1] }, 'prose')
   })
-  read(new RegExp(String.raw`\b(${alt})(?:\.md)?(?:'s|,)\s+["“][^"”\n]{2,80}["”]`, 'g'), (m) =>
-    add(m, { doc: `${m[1]}.md` }, 'prose'),
-  )
+  const titled = String.raw`${named}(?:'s|,)\s+["“][^"”\n]{2,80}["”]`
+  read(new RegExp(titled, 'g'), (m) => add(m, { doc: `${m[1]}.md` }, 'prose'))
   const own = docKey(file)
   if (own && !isCode(file))
     read(new RegExp(section, 'g'), (m) => add(m, { doc: own, number: m[1] }, 'short'))

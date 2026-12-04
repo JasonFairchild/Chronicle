@@ -162,7 +162,8 @@ function frameOf(segment: Transform, check: NetStepCheck): Pick<MarkFrame, 'net'
 
 /**
  * One frame per mark, in a single replay pass over the log. Stops at the last mark replay reaches.
- * `check` is a parameter only so a test can fail it.
+ *
+ * @param check Left to its default by the app, and passed only by a test, as one that fails.
  */
 export function buildFrames(
   log: ReplayLog,

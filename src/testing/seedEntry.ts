@@ -4,7 +4,8 @@ import { createEntryInput, type Entry } from '@/types/entry'
 
 /**
  * An entry already on record, written through `EntryRepository.createMany` as the app writes.
- * `repository` defaults to the composition root's, read at call time.
+ *
+ * @param repository Where to write it: the composition root's unless given, read at call time.
  */
 export async function seedEntry(
   input: Parameters<typeof createEntryInput>[0],

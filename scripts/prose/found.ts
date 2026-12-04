@@ -159,7 +159,11 @@ function passages(file: string, text: string): Passage[] {
 /** A code span, in a doc or a comment alike; an empty one pairs its backticks too. */
 const codeSpan = /`([^`\n]*)`/g
 
-/** Every citation in one passage of a file. `names` are the docs' bare names, without `.md`. */
+/**
+ * Every citation in one passage of a file.
+ *
+ * @param names The docs' bare names, without `.md`.
+ */
 function passageCitations(file: string, passage: Passage, names: string[]): Citation[] {
   const alt = names.join('|')
   // A code span is an example of a citation, not one.

@@ -128,8 +128,10 @@ export async function beginTest(): Promise<void> {
 /**
  * Resolves once nothing is left to write: every draft written now rather than on its timer, every
  * action and repository call settled. Repeats until a pass starts nothing, since each can start
- * more (a flush meeting a conflict reads back, an action awaits between calls). No pass starts past
- * `deadline`, so a drain given up on can't flush the next test's drafts.
+ * more (a flush meeting a conflict reads back, an action awaits between calls).
+ *
+ * @param deadline The `Date.now()` time past which no pass starts, so a drain given up on can't
+ * flush the next test's drafts.
  */
 async function drain(deadline: number): Promise<'drained' | 'hung'> {
   while (Date.now() < deadline) {

@@ -58,8 +58,9 @@ export function makeDraft(
 }
 
 /**
- * A related-entry draft's kind, on `parent` as the session found it at version one. `since` is
- * what the session has done to the parent: anchor marks in its `content`, and their `events`.
+ * A related-entry draft's kind, on `parent` as the session found it at version one.
+ *
+ * @param since What the session did to the parent: anchor marks in its content, and their events.
  */
 export function relatedTo(
   parent: Pick<Entry, 'id' | 'content'>,

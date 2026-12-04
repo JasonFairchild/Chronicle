@@ -79,11 +79,8 @@ export function collectAnchors(content: string | EntryDocument): DocumentAnchor[
  * Derived rather than tallied as the user works, so undoing an anchor drops it from this list for
  * free — there is no second record of what was placed to keep in step with the document.
  *
- * A session's base is named (`Draft.parent.base_version_id`) rather than inferred from whatever the
- * editor happened to mount with, which is what makes this survive a resume: a reload reseeds the
- * editor from the draft's *current* parent document, where an anchor this session placed before the
- * reload is indistinguishable from one an earlier related entry sealed. Against the base it stays
- * legible.
+ * @param base The parent as the session began, from `Draft.parent.base_version_id`, not the editor:
+ * after a reload, the editor mounts holding the session's anchors, which then look sealed.
  */
 export function anchorsPlacedSince(
   base: string | EntryDocument,

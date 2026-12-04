@@ -1,5 +1,6 @@
 import js from '@eslint/js'
 import { defineConfig } from 'eslint/config'
+import jsdoc from 'eslint-plugin-jsdoc'
 import pluginVue from 'eslint-plugin-vue'
 import simpleImportSort from 'eslint-plugin-simple-import-sort'
 import tseslint from 'typescript-eslint'
@@ -31,6 +32,7 @@ export default defineConfig(
       },
     },
     plugins: {
+      jsdoc,
       'simple-import-sort': simpleImportSort,
       local: { rules: { 'helper-order': helperOrder } },
     },
@@ -44,6 +46,8 @@ export default defineConfig(
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       '@typescript-eslint/no-use-before-define': 'error',
       'local/helper-order': 'error',
+      // An @param may document one parameter alone, never required: CLAUDE.md#param-tags (§2.2.2).
+      'jsdoc/check-param-names': ['error', { disableMissingParamChecks: true }],
     },
   },
   {

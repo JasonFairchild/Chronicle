@@ -3,8 +3,9 @@ import { onBeforeUnmount, onMounted } from 'vue'
 /**
  * Runs `callback` whenever this tab is returned to, for as long as the calling component is
  * mounted: when the tab is shown again, or when its window regains focus. Two windows side by side
- * are both visible, so moving between them only changes focus. Coming back from another tab fires
- * both, so callback has to be safe to run twice.
+ * are both visible, so moving between them only changes focus.
+ *
+ * @param callback Must be safe to run twice: a return from another tab both shows and focuses it.
  */
 export function useTabReturn(callback: () => void): void {
   function handleVisibility(): void {
@@ -26,8 +27,10 @@ export function useTabReturn(callback: () => void): void {
  * Runs `callback` whenever this tab is left, for as long as the calling component is mounted: when
  * it's hidden, when its window loses focus, or when the page is unloading. A phone can kill a
  * hidden tab without `pagehide`, so hiding is the signal that matters most; moving to a window
- * beside this one only blurs it, the counterpart of `useTabReturn`'s focus. Leaving can fire all
- * three, so callback has to be safe to run more than once.
+ * beside this one only blurs it, the counterpart of `useTabReturn`'s focus.
+ *
+ * @param callback Must be safe to run more than once: leaving can hide the tab, blur its window
+ * and unload the page together.
  */
 export function useTabLeave(callback: () => void): void {
   function handleVisibility(): void {

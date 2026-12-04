@@ -63,9 +63,10 @@ function fieldsFromDraft(entry: DraftSnapshot['entry']): VersionedFields {
 }
 
 /**
- * A revision's `CreateEntryInput`. `fields` is the whole new version, not only what changed: a
- * version carries the author's dates, location, medium, and title as well as the document, and
- * the fold reads the newest one alone, so anything a revision leaves out would read as null.
+ * A revision's `CreateEntryInput`.
+ *
+ * @param fields The whole new version, not only what changed: the fold reads the newest version
+ * alone, so a field left out would read as null.
  */
 function revisionInput(
   entryId: string,
@@ -103,9 +104,10 @@ function relatedInput(
  * plus the related entry referencing them.
  *
  * Whether it reads as an annotation or an update is derived from what was anchored rather than
- * asked for up front — see `relationTypeForAnchors`. `anchors` is likewise derived, by the
- * caller, from the difference between `base`, the parent's base version, and the draft's parent
- * document.
+ * asked for up front — see `relationTypeForAnchors`.
+ *
+ * @param base The parent's version the session began from.
+ * @param anchors Those placed on the parent since `base`, from `anchorsPlacedSince`.
  */
 function anchoredInputs(
   draft: Extract<DraftSnapshot, { kind: 'new_related' }>,
@@ -207,8 +209,9 @@ export const useEntriesStore = defineStore('entries', () => {
 
   /**
    * The entries sealing a draft writes, in order, the one the draft was for last. Writing them is
-   * `DraftRepository.seal`, so the draft goes in the same transaction. parentTrace is the parent
-   * document's trace, for a new_related draft (AUTHORING.md#draft-seals-into).
+   * `DraftRepository.seal`, so the draft goes in the same transaction.
+   *
+   * @param parentTrace The parent document's trace for a new_related draft (AUTHORING.md#draft-seals-into).
    */
   async function inputsForDraft(
     draft: DraftSnapshot,

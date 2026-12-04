@@ -103,9 +103,10 @@ export function docToPlainText(content: string | EntryDocument): string {
 /**
  * A document's body as one line, trimmed to `limit`, for a card, a list row, or a picker label.
  *
- * `limit` is all call sites disagree on: a timeline card has a paragraph's worth of room, a picker
- * option has part of a line. An empty document previews as the empty string rather than inventing a
- * name for itself, leaving the caller to supply wording that fits where it is being shown.
+ * An empty document previews as the empty string rather than inventing a name for itself, leaving
+ * the caller to supply wording that fits where it is being shown.
+ *
+ * @param limit The longest line to return, its `...` included.
  */
 export function previewText(content: string | EntryDocument, limit = 160): string {
   const singleLine = docToPlainText(content).replace(/\s+/g, ' ').trim()
@@ -143,8 +144,9 @@ export function isEmptyDocument(content: string | EntryDocument): boolean {
 
 /**
  * True when a draft holds nothing worth keeping: an empty document and no title. Laxer than saving
- * on purpose, so a title typed before anything else survives as a draft. `title` is trimmed the
- * way a stored one would be: whitespace left in the field is no more a name than it is body text.
+ * on purpose, so a title typed before anything else survives as a draft.
+ *
+ * @param title The field as typed: whitespace alone counts as no title.
  */
 export function isBlankDraft(content: string | EntryDocument, title: string | null): boolean {
   return isEmptyDocument(content) && !title?.trim()

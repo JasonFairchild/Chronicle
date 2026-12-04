@@ -237,7 +237,8 @@ export const useDraftsStore = defineStore('drafts', () => {
   /**
    * Replaces an open session with what disk holds, or closes it if disk holds nothing, because
    * another tab has written it. The session showing it catches up through `changedElsewhere`.
-   * `unsaved` is the snapshot this tab had that disk didn't take.
+   *
+   * @param unsaved The snapshot this tab had that disk didn't take.
    */
   async function adoptStored(sessionId: string, unsaved: DraftSnapshot | null): Promise<void> {
     const current = active.get(sessionId)
@@ -569,10 +570,12 @@ export const useDraftsStore = defineStore('drafts', () => {
   }
 
   /**
-   * Throws the session away. The one thing that ever removes work, and only on request. A draft no
-   * session here holds is discarded as `seen`, the stored write its caller last read: a list row,
-   * or a draft that couldn't be reopened. Refused for another tab's write, an open session catches
-   * up with it, as a refused seal does; with none open, the list is reread to show it.
+   * Throws the session away. The one thing that ever removes work, and only on request. When it's
+   * refused for another tab's write, an open session catches up with it, as after a refused seal;
+   * with none open, the list is reread to show it.
+   *
+   * @param seen The stored write the caller last read, for a draft no session here holds: from a
+   * list row, or from a draft that couldn't be reopened.
    */
   async function discardDraft(sessionId: string, seen: string | null): Promise<void> {
     const entry = active.get(sessionId)

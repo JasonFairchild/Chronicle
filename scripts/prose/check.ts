@@ -107,9 +107,11 @@ function changedNames(files: Map<string, string>, gitHead: Map<string, string>, 
 }
 
 /**
- * Every citation's problems across a repo, given as each citable file's relative `/`-separated path → text, with its
- * files as committed at git HEAD in gitHead, which tells a short citation a renumber left behind
- * and a code span a change to the code left behind.
+ * Every citation's problems across a repo.
+ *
+ * @param files Each citable file's text, by its relative `/`-separated path.
+ * @param gitHead Each file's text as committed at git HEAD, by path: what tells a short citation a
+ * renumber of points left behind, or a code span a change to the code left behind.
  */
 export function checkCitations(
   files: Map<string, string>,

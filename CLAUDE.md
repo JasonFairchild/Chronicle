@@ -27,7 +27,7 @@ Follow a citation with `npm run cite -- '<ref>'`, which prints only what it land
 
 - <a id="no-backward-compat"></a>**1.1 -** No backward compatibility until we deliberately decide it's needed — including entries in a browser's IndexedDB, which is all test data for now. Change a shape and update every call site, with no fallback for the old one. If old local data breaks, clear IndexedDB or reseed; don't migrate or tolerate it.
 - <a id="smallest-backstop"></a>**1.2 -** Single-user app: make the common path work, and give a rare race the smallest backstop that holds — an existing field or constraint before new machinery.
-- **1.3 -** Verify what's in scope; the hooks run the rest. Pre-commit lints, typechecks, and runs every unit spec and the unused-code and citation checks; pre-push runs both component suites.
+- **1.3 -** Verify what's in scope; the hooks run the rest ([README.md, "Git hooks"](README.md#git-hooks)).
 - <a id="limits-are-decisions"></a>**1.4 -** A limit is a decision. A cap, cut-off, timeout, retry count or threshold that hides, truncates or delays something someone would notice is raised with the user before it lands, with what happens at the limit and why that number. One a doc, spec, library or platform already sets isn't new.
 
 ### 2. Comments
@@ -52,4 +52,4 @@ Follow a citation with `npm run cite -- '<ref>'`, which prints only what it land
 ## Landmarks
 
 - <a id="editor-commands"></a>src/editor/ — schema and the guarded, anchor-aware document commands live only in `extensions.ts`, `anchorIndex.ts`, `anchorCommands.ts` and `anchorGuard.ts`; a second definition or a hand-rolled transaction silently breaks "no related entry is destructive" or anchor-mode exclusivity. A component holding an `Editor` to mount it or drive TipTap UI (`DocumentEditor.vue`, `AnchorMenu.vue`) is fine.
-- <a id="composition-root"></a>`repositories/index.ts` — the composition root, reached only from stores and `useMedia` (lint holds this). Four interfaces, each with one persistent adapter that tests run too (node on fake-indexeddb). Entries and drafts, which SQLite will replace, each have a .contract.ts the replacement must also pass.
+- <a id="composition-root"></a>`repositories/index.ts` — the composition root, reached only from stores and `useMedia` (lint holds this); what it composes is [README.md, "Storage sits behind four repository interfaces"](README.md#repository-interfaces).

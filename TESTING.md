@@ -97,23 +97,10 @@ Leave a page the way the writer would, by the header's links or back through the
 
 They prove a file's code directly: many cases as a table of inputs, and timing, ordering and races driven deterministically.
 
-**A contract suite proves once what every implementation of an interface must do.** A repository gets one only once a second backend is planned for it, as entries and drafts have ([CLAUDE.md's composition root](CLAUDE.md#composition-root)); mark sets and media are proven by their one adapter's spec. Contracts run in the browser only: in node, Dexie runs on fake-indexeddb, so a contract would prove the fake rather than the adapter.
+**A contract suite proves once what every implementation of an interface must do.** A repository gets one only once a second backend is planned for it, as entries and drafts have ([README.md, "Storage sits behind four repository interfaces"](README.md#repository-interfaces)); mark sets and media are proven by their one adapter's spec. Contracts run in the browser only: in node, Dexie runs on fake-indexeddb, so a contract would prove the fake rather than the adapter.
 
 ## <a id="coverage"></a>Coverage
 
 Coverage finds behaviors without a test; it isn't a line target. A gap earns a test when it guards an invariant or something an app user would notice: an `asOf` path, a guard that refuses a bad write, a fold over stored data that must terminate. It doesn't for a defensive early return, a branch reachable only through a type cast, or a view that only arranges its children.
 
 The test:coverage script runs both Vitest projects and writes coverage/. The provider is istanbul, which Cypress's coverage plugin also reads; Cypress isn't wired in yet.
-
-## <a id="clearing-data"></a>Clearing local data by hand
-
-When entries or drafts from manual testing have problems, clear them rather than writing code to tolerate them (see [CLAUDE.md §1.1](CLAUDE.md#no-backward-compat)). From the browser console:
-
-```js
-const req = indexedDB.open('chronicle')
-req.onsuccess = () => {
-  req.result.transaction('drafts', 'readwrite').objectStore('drafts').clear()
-}
-```
-
-Swap `'drafts'` for `'entries'` to clear those instead, or delete the whole database from DevTools → Application → IndexedDB. Specs use the same name, but in their own browser and on their own origin, so they never touch what the dev server's tab stores.

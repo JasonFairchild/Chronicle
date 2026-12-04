@@ -69,7 +69,7 @@ interface Repo {
 async function opened(document: vscode.TextDocument): Promise<Repo | undefined> {
   const root = repoRoot(document.uri.fsPath)
   if (!root) return undefined
-  // Cached once loaded, so a change to the resolver needs a window reload.
+  // Cached once loaded, so a change to the resolver needs the extension host restarted.
   const load = (module: string) => import(pathToFileURL(join(root, resolverDir, module)).href)
   const reads: Resolver['reads'] = await load('repo.ts')
   const path = repoPath(root, document.uri)

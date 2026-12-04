@@ -45,7 +45,7 @@ const onlyOne = <T>(list: T[]) => (list.length === 1 ? list[0] : undefined)
  * What a code span in file `from` names, as `name`, `name()` or `Prefix.name`: the only declaration
  * by that name, else the only one in `from`, as a comment's own scope reads it, else the only one
  * exported. A prefix is the declaration's container or its file's name; any other is a call site's
- * variable, as `drafts.addMark`, so the member alone is named, among exports.
+ * variable, so the member alone is named, among exports.
  */
 export function naming(
   text: string,

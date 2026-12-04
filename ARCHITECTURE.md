@@ -7,7 +7,7 @@ It uses Mermaid's ELK layout, which VS Code's built-in preview supports; a rende
 **Reading it.** Arrows are data moving, labelled with what moves; two heads means both ways. Thick is the path every saved entry takes, from keystroke to screen. Dotted is one row naming another by id, or a link to something planned, which has a dashed box.
 
 - <a id="write-path"></a>**Write** — a session lives in `draftsStore.ts` as a snapshot plus one `TraceRecorder` per document, flushed to two tables as it goes. Sealing turns it into entries in one transaction that also deletes the draft, and the screen then opens the saved entry's page. [AUTHORING.md, "Drafts"](./AUTHORING.md#drafts).
-- **Stored** — `entries` is never rewritten; `drafts` and `draftEvents` are working space, and `ChronicleDatabase.markSets` a deletable cache. Media blobs sit in OPFS. The entry and draft repositories each have a .contract.ts their planned SQLite adapters must pass. The panel dotted to `entries` is one entry's rows: [ENTRY_MODEL.md](./ENTRY_MODEL.md).
+- **Stored** — `entries` is never rewritten; `drafts` and `draftEvents` are working space, and `ChronicleDatabase.markSets` a deletable cache. Media blobs sit in OPFS. The panel dotted to `entries` is one entry's rows: [ENTRY_MODEL.md](./ENTRY_MODEL.md).
 - **Read** — nothing is stored in its viewed form. An entry is folded from its rows on every read, and mark sets are built from its trace the first time its history is opened.
 
 ```mermaid
@@ -124,6 +124,6 @@ A shape's name says which stage of the flow above it belongs to. An entry passes
 | Change | one edit, as it passes each layer of the write path | `*Change` | `DraftChange` → `AuthoringChange` |
 | Working | a session's state, rewritten until it's sealed | `Draft*` | `Draft`, `DraftSnapshot`, `DraftDocument`, `DraftFields`, `DraftEvents`; and `AuthoringEvent`, appended until sealing makes the log an `AuthoringTrace` |
 | Sealed | written once, never rewritten | the bare noun | `Entry` with its `AuthoringTrace`; `MarkSet`, which may be deleted but never edited |
-| Derived | computed from sealed rows on read, never stored in this form | for how it's derived, where that's the point: `Aggregated*` is folded from rows, `Resolved*` is a reference looked up as it stands now; otherwise a plain noun, like `EntryVersion` | `AggregatedEntry`, `ResolvedRelatedEntry`, `ResolvedConnection`, `EntryVersion`, `DocumentAnchor`, `AuthoringMark`; and `MarkFrame`, which a `MarkSet` caches |
+| Derived | computed from sealed rows on read, never stored in this form | for how it's derived, where that's the point: `Aggregated*` is folded from rows, `Resolved*` is a reference looked up as it stands now; otherwise a plain noun | `AggregatedEntry`, `ResolvedRelatedEntry`, `ResolvedConnection`, `EntryVersion`, `DocumentAnchor`, `AuthoringMark`; and `MarkFrame`, which a `MarkSet` caches |
 
 Not stages: field groups every stage shares (`VersionedFields`, `EntryDetails`, `EntryDates`, `ChangeSignals`), which is how a draft's fields copy onto an entry and back; and `Stored*` (`StoredEntry`, `StoredDraftEvent`), the Dexie adapter's own rows, which never leave it.

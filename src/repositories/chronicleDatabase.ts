@@ -41,8 +41,7 @@ export class ChronicleDatabase extends Dexie {
     super('chronicle')
 
     // Version 1, with only the current schema, while local data is test data, cleared rather than
-    // migrated (CLAUDE.md#no-backward-compat (§1.1)). Dexie still opens a higher installed version,
-    // adding any new table or index; anything else needs data cleared (TESTING.md#clearing-data).
+    // migrated (CLAUDE.md#no-backward-compat (§1.1)).
     this.version(1).stores({
       // parent_id/target_id are never indexed for entries where they're null (roots have no
       // parent_id; only connections have a target_id) — that's correct, since every query for

@@ -1,16 +1,6 @@
 # Chronicle
 
-Local-first Progressive Web App for personal life mapping and journaling. Every record is an immutable **Entry**; revisions, updates, annotations, and connections are modeled as related entries rather than in-place edits.
-
-## Architecture
-
-[ARCHITECTURE.md](./ARCHITECTURE.md) is the whole app on one page: each layer, and how data moves between them.
-
-Storage sits behind four repository interfaces — entries, drafts, mark sets, media — and a single composition root ([`repositories/index.ts`](src/repositories/index.ts)) decides which adapter implements each. Nothing in the stores, views, or domain layer names a concrete adapter, so changing a backend is a one-line change. Each interface has one adapter today (Dexie, or OPFS for media), and tests run it rather than a stand-in: node specs run Dexie on fake-indexeddb. Entries and drafts, the two a SQLite backend is planned for, each have a .contract.ts: the behavioral suite the replacement must pass, which is what makes that swap trustworthy rather than merely claimed.
-
-Nothing is stored in the form it's viewed in. Entries are append-only, and `reconstructEntryState` folds an entry's revisions into its state now or at any earlier moment, alongside the entries related to it. A writing session is recorded as ProseMirror steps — an event log that replays to the saved content exactly — and the points worth stopping at in its history are derived from that log under a tunable policy, cached as deletable mark sets rather than stored with it. The domain layer reads documents as plain JSON, so this logic is pure and testable in node.
-
-[ENTRY_MODEL.md](./ENTRY_MODEL.md) covers the data model and the reasoning behind it; [AUTHORING.md](./AUTHORING.md) covers how writing is captured, drafted, and read back.
+Local-first Progressive Web App for personal life mapping and journaling. Records are append-only: each is an immutable **Entry**, and a revision, update, annotation or connection is a new entry related to the one it's about, never an overwrite.
 
 ## Tech stack
 
@@ -22,11 +12,17 @@ Nothing is stored in the form it's viewed in. Entries are append-only, and `reco
 - vite-plugin-pwa (offline shell)
 - Vitest (unit + Browser Mode on Playwright) and Cypress component testing (with Testing Library)
 
+## Architecture
+
+<a id="repository-interfaces"></a>Storage sits behind four repository interfaces — entries, drafts, mark sets, media — and a single composition root ([`repositories/index.ts`](src/repositories/index.ts)) decides which adapter implements each. Nothing in the stores, views, or domain layer names a concrete adapter, so changing a backend is a one-line change. Each interface has one adapter today (Dexie, or OPFS for media). Entries and drafts, the two a SQLite backend is planned for, each have a .contract.ts: the behavioral suite the replacement must pass, which is what makes that swap trustworthy rather than merely claimed.
+
+What's shown is computed from what's stored. An entry as it reads now, or at any earlier moment, is built by folding in its revisions ([ENTRY_MODEL.md, "Version chains"](ENTRY_MODEL.md#version-chains)). A writing session's edit steps are saved beside its text, and replay to it exactly ([AUTHORING.md, "Authoring capture"](AUTHORING.md#authoring-capture)). The points in its history worth stopping at are worked out from those steps, so a session can be read under rules written after it ([AUTHORING.md, "Marks"](AUTHORING.md#marks)); each result is cached as a [`MarkSet`](src/types/markSet.ts), which can be deleted, since it can always be worked out again. This logic is pure functions over plain data, tested in node.
+
+[ARCHITECTURE.md](./ARCHITECTURE.md) is the whole app on one page: each layer, and how data moves between them. [ENTRY_MODEL.md](./ENTRY_MODEL.md) covers the data model and the reasoning behind it; [AUTHORING.md](./AUTHORING.md) covers how writing is captured, drafted, and read back.
+
 ## Testing
 
-Tests are written from the user's perspective: they simulate real interaction and assert what a user can see. Every spec runs real stores over real repositories on an isolated database. A component spec is one screen: storage is seeded beneath it and never read back. A flow spec (.flow.) mounts the app at a route and follows one path from the click down to what's stored, across as many screens as it takes. Unit tests cover only what the UI can't reach — many-case pure logic, timing and races, fault injection — and the entry and draft contract suites hold their adapters, and the SQLite ones to come, to the same behavior.
-
-Component and flow specs run in both Vitest Browser Mode and Cypress, deliberately duplicated to compare the two runners on the same cases.
+Tests are written from the user's perspective where there is one: they simulate real interaction and assert what a user can see. The aim is a spec of its own for every source file: in node where it needs no browser, otherwise the same cases in both Vitest Browser Mode and Cypress, to compare the two. Specs that need storage run real stores over real repositories on an isolated database, with Dexie on fake-indexeddb in node. A component spec is for one screen: storage is seeded beneath it and never read back. A flow spec (.flow.) mounts the app at a route and follows one path from the click down to what's stored, across as many screens as it takes.
 
 [TESTING.md](./TESTING.md) has the full guidelines.
 
@@ -62,6 +58,8 @@ Open [http://localhost:5173](http://localhost:5173).
 | `npm run test:browser:open` | Browser project, headed     |
 | `npm run test:coverage`     | Both projects with coverage |
 
+To run only the flow specs: `npm run test:browser -- .flow.`, or `npm run cy:run -- --spec "src/**/*.flow.cy.ts"`
+
 ### Checks, each in `verify`, and their fixers
 
 | Command                | Description                                   |
@@ -91,23 +89,35 @@ Open [http://localhost:5173](http://localhost:5173).
 | `npm run build`   | Type-check and production build |
 | `npm run preview` | Preview production build        |
 
-To run only the flow specs: `npm run cy:run -- --spec "src/**/*.flow.cy.ts"`, or `npm run test:browser -- .flow.`
+## <a id="git-hooks"></a>Git hooks
 
-The citation hover (tools/citation-hover/) makes citations navigable in VS Code:
+[Lefthook](https://lefthook.dev) is installed via the `prepare` script. On **pre-commit** it runs Prettier, ESLint, the typecheck, the unit specs, the unused-code check (knip) and the citation check, aborting the commit on any failure. Prettier and ESLint only check here, so every change a commit holds is one you've seen. On **pre-push** it runs the Vitest browser tests and then Cypress.
 
-- **Citations** are underlined. Hover one to see what it cites; open that with Ctrl+click or F12, or peek with Alt+F12.
+## Citation hover, for VS Code
+
+Docs and code comments cite each other. A cited rule or section carries an id, an anchor written just before it, and a citation names the file and that id: `[DOC.md §2.1](DOC.md#rule-id)` in a doc, `DOC.md#rule-id (§2.1)` in a comment. `npm run citations` fails one that doesn't land. The citation hover ([`extension.ts`](tools/citation-hover/extension.ts)) is a VS Code extension, on the same resolver ([`citations.ts`](scripts/prose/citations.ts)), that makes them navigable in the editor:
+
+- **Citations** are linked and underlined. Hover one to see what it cites; follow it with Ctrl+click or F12, or peek with Alt+F12.
+- **A code span naming a repo file** opens it with the same keys, and its hover shows the file's opening. It can name the file by its path, or by a name with its extension that only one file has.
 - **A cited heading or rule** is underlined dotted, and hovering it lists what cites it. A CodeLens above it counts its citers in docs and in comments, and clicking it opens them in a peek list, as "N references" does on code.
-- **A code span naming a repo file** opens the same way, and its hover shows the file's opening. It can name the file by its path, or by a name with its extension that only one file has.
-- **A code span naming a declaration** (`reconstructEntryState`, `Container.member`) opens the same way, and its hover shows what hovering the declaration itself would, TypeScript's signature and doc comment included. A cited declaration gets the same CodeLens and citer list.
-- **A citation inside a hover**, as in a cited section, a file's opening or TypeScript's text for a declaration, is a link too, when written by id.
-- **In code, hovering a name** whose doc comment cites a doc adds a link to each citation beside TypeScript's own hover, which shows them only as text.
-- **Problems show as you type.** A citation the check would fail is marked as an error, as is an id nothing cites, with a quick fix that removes it. The check's two comparisons against git HEAD don't run here; pre-commit runs them. A backticked name that could mean several declarations is marked as information, with a quick fix for each way to write it that names just one.
+- **A code span naming a declaration** opens it with the same keys, and its hover shows what hovering the declaration itself would, TypeScript's signature and doc comment included. It can be written `name`, `name()` or `Prefix.name`, the prefix being its container, its file's name, or a variable at a call site. A cited declaration gets the same CodeLens and citer list.
+- **Citations inside a hover are links too**: in a cited section, a file's opening, or a declaration's doc comment. In code, TypeScript's own hover shows a doc comment's citations only as text, so a link to each is added alongside it.
+- **Problems show as you type.** A citation the check would fail is marked as an error, as is an id nothing cites, with a quick fix that removes it. A backticked name that could mean several declarations is marked as information, with a quick fix for each way to write it that names just one.
 
-To install it, run `npm run hover:package`, then in VS Code's Extensions tab, near the top, click **…** ("Views and More Actions...") › **Install from VSIX…** on `node_modules/.tmp/citation-hover.vsix`. It runs the repo's own resolver, so a change there needs only **Developer: Reload Window**; a change to the extension needs packaging again.
+To install it, run `npm run hover:package`, then in VS Code's Extensions tab, near the top, click **…** ("Views and More Actions...") › **Install from VSIX…** on `node_modules/.tmp/citation-hover.vsix`. It runs the repo's own resolver, so a change there needs only **Developer: Restart Extension Host**; a change to the extension needs packaging and installing again, then the same restart.
 
-## Git hooks
+## Clearing local data by hand
 
-[Lefthook](https://lefthook.dev) is installed via the `prepare` script. On **pre-commit** it auto-formats staged files with Prettier (and re-stages them), lint-checks and type-checks, runs the unit tests, the unused-code check (knip) and the citation check, and aborts the commit on any failure. ESLint runs **check-only** here — fix findings with `npm run lint:fix` and review the changes yourself. On **pre-push** it runs the Vitest browser tests and then Cypress. Skip with `LEFTHOOK=0 git commit …` when needed.
+If records written by an older version of the code give errors, delete the database from DevTools → Application → IndexedDB → chronicle; the app makes a new one when reloaded. To keep your entries and clear only drafts, run this in the browser console:
+
+```js
+const req = indexedDB.open('chronicle')
+req.onsuccess = () => {
+  const tx = req.result.transaction(['drafts', 'draftEvents'], 'readwrite')
+  tx.objectStore('drafts').clear()
+  tx.objectStore('draftEvents').clear()
+}
+```
 
 ## Roadmap
 

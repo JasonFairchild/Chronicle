@@ -1,6 +1,6 @@
 # Applying the history review
 
-Status: step 11 has landed, with the user's README review. Next, step 12. AUTHORING and ENTRY_MODEL as walks is a draft in step 13. The call-site manual check is to see again. Still to see by eye: 9d's underlines, since the resolver's split.
+Status: next, step 13, the PRODUCT split first. AUTHORING and ENTRY_MODEL as walks is a draft in step 13. The call-site manual check is to see again. Still to see by eye: 9d's underlines, since the resolver's split.
 
 ## Context
 
@@ -227,13 +227,16 @@ As landed:
 
 ### 12. The private instructions, memory, and the plan docs
 
-- **Two lines for the user's private instructions (D8, D9),** untracked, worded in the review. D8 shrinks to what nothing else holds: answering first is the private instructions' already, and asking whether a rule is needed CLAUDE.md's Rules', which leaves "would the app work without it, and what would break?"
-- **_Draft,_ the user's ask: a handover opens with one section holding what needs them,** answers to their questions, the most important points, and every call that's theirs, each pointing to the numbered item below that details it. It widens the private instructions' line on answering first, which it replaces.
-- **_Draft,_ the user's idea, to judge here: a handover lists files in Source Control's order,** within each topic where a change spans several, so it reads beside VS Code's panel. The defaults (list view, sorted by path) seem to put a folder's files before its subfolders, as the user sees root files first, so a small script prints the order from git, checked once against the panel, rather than it being guessed.
-- **One memory trimmed (R5)** of a paragraph the private instructions already state: `user-background`'s "How to apply", which restates their first bullet under "Handing over work".
+As landed:
+
+- **D8 and D9 in the private instructions,** untracked. D8, shrunk to what nothing else holds, joined the line on opening a handover: asked whether something is needed, the answer says whether the app would work without it, and what would break. D9 is its own line: state a behavior, a size or a saving only after running or counting it, otherwise say it's unchecked. **Decided with the user:** D9 stays, though it fails CLAUDE.md's rework bar, which is for project docs; the private instructions are how the agent works with the user.
+- **A handover opens with what needs the user,** their ask, replacing the line on answering first: an answer to every question, every call that's theirs, and anything that went other than they'd expect, as a check that failed or a step skipped or blocked. Each item holds all they need to decide, pointing below only for detail they could skip, and a turn that only answers questions is that section alone. The first draft's "points that matter most", each pointing to its detail below, had them jumping back and forth.
+- **Files in Source Control's order** within a topic, each labelled by its name alone unless two share it, the user's idea. `~/.claude/scripts/scm-order.mjs` prints the order, mirroring VS Code's default path sort, and matched the panel on case, numbers, and a folder's files before its subfolders'.
+- **Also in the private instructions:** the bug-fix line joined the first bullet, and bullets are allowed inside a numbered point, for parts not replied to alone, their layout in the outline-rendering memory.
+- **The `user-background` memory (R5),** trimmed rather than deleted, since the rest is held nowhere else: its "How to apply", its portfolio sentence (CLAUDE.md's opening) and its line on vague questions (the private instructions' first bullet) were copies. **Decided with the user,** the ten years (now the private instructions'), the Cursor origin (310 of 20,123 src lines still from that commit) and the Dexie → SQLite talking point went too.
 - **Beyond the review, done with step 6:** a trim pass over the private instructions. Cut: small changes, the guard line (cr's Q7), condensing comments, the coverage pass, the commit lines (`git commit` is denied in settings), and the memory section. The rework rule is shortened; "stage only when I ask" joins the review-then-stage line.
-- **CHRONICLE_PLAN's line on "TESTING.md's rules beyond drafts… the rest catch up as they're touched":** cut it. What remains is named already: CODE_REVIEW.md's pass over test data, and FILE_SPECS.md, which CODE_REVIEW.md links.
-- **CODE_REVIEW.md's Status** ("no review commits yet") rewritten in the form the Status rule (S12) sets, and its Context's counts (60 files, ~8,900 lines) cut, since they drift.
+- **CHRONICLE_PLAN's line on "TESTING.md's rules beyond drafts… the rest catch up as they're touched"** cut, from the drafts test overhaul's retirement on Oct 16. What remains is named already: CODE_REVIEW.md's pass over test data, and FILE_SPECS.md, which CODE_REVIEW.md links.
+- **CODE_REVIEW.md's Status** ("no review commits yet") now names the review's next step, the test-data pass, then A1 (started). **Decided with the user,** Status is that step's one home: its section's heading ("First, when the review is next picked up") and CHRONICLE_PLAN's priority 1 no longer say it, and the section's id went with its last citer. When the review resumes is CHRONICLE_PLAN's, which holds the order: after this plan and items 2 to 4, so CODE_REVIEW's section putting item 2 ahead of unit 8 is cut, with item 2's id. Its Context's counts (60 files, ~8,900 lines) are cut, since they drift.
 
 ### 13. Move the docs into `docs/` (R1), and where a plan lives (S8)
 

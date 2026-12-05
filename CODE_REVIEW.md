@@ -1,10 +1,10 @@
 # Code review
 
-Status: no review commits yet. A1 under way.
+Status: paused; CHRONICLE_PLAN.md says when it resumes. Next here, the pass over test data across the specs, then A1 (started).
 
 ## Context
 
-CHRONICLE_PLAN.md priority 1: understand and own the existing code, refactoring and simplifying as chances turn up. That's 60 source files (~8,900 lines) and ~10,900 lines of specs. The later priorities don't wait on it: review and planned work interleave, and code a priority changes before its unit comes up is reviewed in its new shape. This file is deleted when the review is done, once anything that outlasts it has moved into the docs.
+CHRONICLE_PLAN.md priority 1: understand and own the existing code, refactoring and simplifying as chances turn up. The later priorities don't wait on it: review and planned work interleave, and code a priority changes before its unit comes up is reviewed in its new shape. This file is deleted when the review is done, once anything that outlasts it has moved into the docs.
 
 ## Decisions
 
@@ -22,13 +22,9 @@ CHRONICLE_PLAN.md priority 1: understand and own the existing code, refactoring 
 
 Each unit lists its source, then the specs reviewed with it. **Verify:** each commit runs npm run typecheck and the unit specs covering what it changed, and each unit ends with the browser and Cypress specs listed. A change to a store, a repository, the editor schema or src/testing/ runs the full component suites.
 
-### <a id="spec-test-data"></a>First, when the review is next picked up: test data across the specs
+### Test data across the specs
 
 Consider one pass over every spec against TESTING.md's data rules, before going on with the units: data shared between tests becomes each test's own, and a named value [TESTING.md §2.5](TESTING.md#hard-code-values) doesn't allow becomes literals. Start with the `EntryDetailView.vue` component pair, whose `PARENT_TEXT` about 20 tests share. Verify: the full component suites.
-
-### Early, ahead of Track A's order: question `reconstructEntryState`
-
-Before unit 8 reviews it as code: [CHRONICLE_PLAN.md priority 2](CHRONICLE_PLAN.md#question-fold).
 
 ### Track A: the entry and draft path
 

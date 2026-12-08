@@ -1,4 +1,4 @@
-// Reads the repo and its files at git HEAD: the only part of the resolver that touches disk.
+// Reads the repo, and git's HEAD or index: the only part of the resolver that touches disk.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join } from 'node:path'
@@ -8,31 +8,33 @@ import { isCode } from './found.ts'
 /** Whether a file can hold a citation or be cited, so whether it's read. */
 export const citable = (path: string) => extname(path) === '.md' || isCode(path)
 
-/** The citable files committed at HEAD, as path → text, by HEAD's own list, so one gone since is too. */
-export function readGitHead(): Map<string, string> {
-  // From the root, as pre-commit runs this in its .staged/ copy, which HEAD doesn't hold.
-  const tree = spawnSync('git', ['ls-tree', '-r', '--full-tree', '--name-only', 'HEAD'], {
-    encoding: 'utf8',
-  })
-  const wanted = tree.stdout.split('\n').filter((p) => p && citable(p))
+/** Every path at HEAD or in the index, by git's list, not the disk, and each citable one's text. */
+export function readGit(at: 'HEAD' | 'index') {
+  // From the root, as pre-commit runs this in its .staged/ copy, which git doesn't hold.
+  const list =
+    at === 'HEAD'
+      ? ['ls-tree', '-r', '--full-tree', '--name-only', 'HEAD']
+      : ['ls-files', '--full-name', '--', ':/']
+  const paths = spawnSync('git', list, { encoding: 'utf8' }).stdout.split('\n').filter(Boolean)
+  const wanted = paths.filter(citable)
   // One git cat-file for them all, as a git show each costs seconds across the repo's code.
-  const listed = wanted.map((p) => `HEAD:${p}\n`).join('')
+  const listed = wanted.map((p) => `${at === 'HEAD' ? 'HEAD' : ''}:${p}\n`).join('')
   const out = spawnSync('git', ['cat-file', '--batch'], {
     input: listed,
     maxBuffer: Infinity,
   }).stdout
-  const gitHead = new Map<string, string>()
-  let at = 0
+  const files = new Map<string, string>()
+  let offset = 0
   for (const path of wanted) {
-    const headerEnd = out.indexOf('\n', at)
+    const headerEnd = out.indexOf('\n', offset)
     // `<sha> blob <size>`, then the bytes and a newline; or `<name> missing`, with nothing after.
-    const size = /^\S+ blob (\d+)$/.exec(out.toString('utf8', at, headerEnd))?.[1]
-    at = headerEnd + 1
+    const size = /^\S+ blob (\d+)$/.exec(out.toString('utf8', offset, headerEnd))?.[1]
+    offset = headerEnd + 1
     if (size === undefined) continue
-    gitHead.set(path, out.toString('utf8', at, at + Number(size)))
-    at += Number(size) + 1
+    files.set(path, out.toString('utf8', offset, offset + Number(size)))
+    offset += Number(size) + 1
   }
-  return gitHead
+  return { paths, files }
 }
 
 /** Every file in a repo under `root`, as its path from `root`, which a code span can name. */

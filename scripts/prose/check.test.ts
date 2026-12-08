@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { checkCitations } from './check.ts'
+import { checkCitations, linkChanges, linked } from './check.ts'
+
+/** The check's problems, and how many links of each kind its finder found, so a clean row read some. */
+function checked(files: Map<string, string>, gitHead?: Map<string, string>, paths?: string[]) {
+  const all = paths ?? [...files.keys()]
+  const counts = Object.entries(linked(files, all)).map(([kind, keys]) => [kind, keys.length])
+  return { problems: checkCitations(files, gitHead, all), counts: Object.fromEntries(counts) }
+}
 
 const repo = (files: Record<string, string>) => new Map(Object.entries(files))
 
@@ -47,8 +54,8 @@ describe('checkCitations', () => {
       '<template><p /></template>\n<style>\n/* GUIDE.md#fail-first (§4) */\n</style>',
     ],
   ])('resolves %s', (_, path, text) => {
-    expect(checkCitations(repo({ 'GUIDE.md': guide, [path]: text }))).toEqual({
-      citations: 4,
+    expect(checked(repo({ 'GUIDE.md': guide, [path]: text }))).toMatchObject({
+      counts: { citations: 4 },
       problems: [],
     })
   })
@@ -57,7 +64,7 @@ describe('checkCitations', () => {
     const notes =
       'GUIDE.md\'s §4, §4.1 and §9, GUIDE.md, "Coverage", [GUIDE.md](GUIDE.md) §4.1, and ' +
       '[GUIDE.md](GUIDE.md), "Coverage".'
-    const report = checkCitations(repo({ 'GUIDE.md': guide, 'NOTES.md': notes }))
+    const report = checked(repo({ 'GUIDE.md': guide, 'NOTES.md': notes }))
 
     expect(report.problems.map((p) => p.detail)).toEqual([
       "GUIDE.md's §4, §4.1 and §9: cite as GUIDE.md#fail-first",
@@ -72,18 +79,18 @@ describe('checkCitations', () => {
   it('resolves a short citation in its own doc, and fails one it lacks', () => {
     const own = '# Own\n\n## <a id="promises"></a>2. Promises\n\nSee §2, and §7.'
 
-    expect(checkCitations(repo({ 'OWN.md': own }))).toMatchObject({
-      citations: 2,
+    expect(checked(repo({ 'OWN.md': own }))).toMatchObject({
+      counts: { citations: 2 },
       problems: [{ kind: 'dangling', file: 'OWN.md', start: { line: 5 }, detail: '§7' }],
     })
   })
 
   it('resolves a short citation by the one other doc its paragraph cites, in a doc with no numbers', () => {
     const notes = '[GUIDE.md §4](GUIDE.md#fail-first) leads, and §4.1 follows.\n\nAlone, §4.2.'
-    const report = checkCitations(repo({ 'GUIDE.md': guide, 'NOTES.md': notes }))
+    const report = checked(repo({ 'GUIDE.md': guide, 'NOTES.md': notes }))
 
     expect(report).toMatchObject({
-      citations: 6,
+      counts: { citations: 6 },
       problems: [
         {
           kind: 'dangling',
@@ -98,8 +105,8 @@ describe('checkCitations', () => {
   it('reads a link to its own doc by name as a link, not as a short citation', () => {
     const notes = '# Notes\n\n## <a id="later"></a>Later\n\nSee [NOTES.md](NOTES.md#later).'
 
-    expect(checkCitations(repo({ 'NOTES.md': notes }))).toEqual({
-      citations: 1,
+    expect(checked(repo({ 'NOTES.md': notes }))).toMatchObject({
+      counts: { citations: 1 },
       problems: [],
     })
   })
@@ -107,7 +114,7 @@ describe('checkCitations', () => {
   it('fails a short citation whose paragraph cites two other docs', () => {
     const other = '# Other\n\n## <a id="elsewhere"></a>Elsewhere'
     const notes = '[GUIDE.md §4](GUIDE.md#fail-first), [OTHER.md](OTHER.md#elsewhere), then §4.1.'
-    const report = checkCitations(repo({ 'GUIDE.md': guide, 'OTHER.md': other, 'NOTES.md': notes }))
+    const report = checked(repo({ 'GUIDE.md': guide, 'OTHER.md': other, 'NOTES.md': notes }))
 
     expect(report.problems.map((p) => p.detail)).toEqual([
       '§4.1, with no one other doc cited in its paragraph',
@@ -121,7 +128,7 @@ describe('checkCitations', () => {
       '## <a id="later"></a>5. Later',
       '[GUIDE.md §4.1](GUIDE.md#never-mock) holds, then §4 and §5.',
     ].join('\n')
-    const report = checkCitations(repo({ 'GUIDE.md': guide, 'OWN.md': own }))
+    const report = checked(repo({ 'GUIDE.md': guide, 'OWN.md': own }))
 
     expect(report.problems).toMatchObject([
       {
@@ -135,7 +142,7 @@ describe('checkCitations', () => {
 
   it('fails a short citation on a target with no id, which a renumber could not follow', () => {
     const notes = '[GUIDE.md §4](GUIDE.md#fail-first) leads, and §4.2 follows.'
-    const report = checkCitations(repo({ 'GUIDE.md': guide, 'NOTES.md': notes }))
+    const report = checked(repo({ 'GUIDE.md': guide, 'NOTES.md': notes }))
 
     expect(report.problems).toMatchObject([
       {
@@ -164,7 +171,7 @@ describe('checkCitations', () => {
     }
 
     it('fails one on a line unchanged since HEAD whose declaration or file is gone, not one still found', () => {
-      const report = checkCitations(repo({ 'NOTES.md': notes, ...renamed }), gitHead)
+      const report = checked(repo({ 'NOTES.md': notes, ...renamed }), gitHead)
 
       expect(report.problems).toEqual([
         {
@@ -192,7 +199,7 @@ describe('checkCitations', () => {
         'scripts/release.ts': '',
         'src/release.ts': '',
       }
-      const report = checkCitations(repo({ 'NOTES.md': notes, ...twinned }), gitHead)
+      const report = checked(repo({ 'NOTES.md': notes, ...twinned }), gitHead)
 
       expect(report.problems).toEqual([
         {
@@ -222,7 +229,7 @@ describe('checkCitations', () => {
 
     it('fails one its file held at HEAD though its line changed, and trusts one new to its file', () => {
       const changed = 'Seeded by `seedRow()` from now on, not `seedMany()`.'
-      const report = checkCitations(repo({ 'NOTES.md': changed, ...renamed }), gitHead)
+      const report = checked(repo({ 'NOTES.md': changed, ...renamed }), gitHead)
 
       expect(report.problems).toEqual([
         {
@@ -246,10 +253,7 @@ describe('checkCitations', () => {
         'export function walk() {}',
         'export function buildRoute() {}',
       ].join('\n')
-      const report = checkCitations(
-        repo({ 'ROUTES.md': routes, 'src/routes.ts': exported }),
-        before,
-      )
+      const report = checked(repo({ 'ROUTES.md': routes, 'src/routes.ts': exported }), before)
 
       expect(report.problems).toEqual([
         {
@@ -285,7 +289,7 @@ describe('checkCitations', () => {
 
     it('fails one on a line unchanged since HEAD that names a moved rule by its old number', () => {
       const gitHead = repo({ 'GUIDE.md': before, 'NOTES.md': citing('4.1') })
-      const report = checkCitations(repo({ 'GUIDE.md': after, 'NOTES.md': citing('4.1') }), gitHead)
+      const report = checked(repo({ 'GUIDE.md': after, 'NOTES.md': citing('4.1') }), gitHead)
 
       expect(report.problems).toMatchObject([
         {
@@ -299,7 +303,7 @@ describe('checkCitations', () => {
 
     it('trusts one on a changed line, whose number was rewritten with the renumber', () => {
       const gitHead = repo({ 'GUIDE.md': before, 'NOTES.md': citing('4.1') })
-      const report = checkCitations(repo({ 'GUIDE.md': after, 'NOTES.md': citing('4.2') }), gitHead)
+      const report = checked(repo({ 'GUIDE.md': after, 'NOTES.md': citing('4.2') }), gitHead)
 
       expect(report.problems).toEqual([])
     })
@@ -308,7 +312,7 @@ describe('checkCitations', () => {
       const removed = '- <a id="state-it"></a>**4.1 -** State what a test expects.'
       const notes = '[GUIDE.md §4.1](GUIDE.md#state-it) leads, and §4.1 follows.'
       const gitHead = repo({ 'GUIDE.md': before, 'NOTES.md': notes })
-      const report = checkCitations(repo({ 'GUIDE.md': removed, 'NOTES.md': notes }), gitHead)
+      const report = checked(repo({ 'GUIDE.md': removed, 'NOTES.md': notes }), gitHead)
 
       expect(report.problems.map((p) => p.detail)).toEqual([
         '§4.1 was never-mock at HEAD, now gone',
@@ -318,7 +322,7 @@ describe('checkCitations', () => {
 
   it('fails a citation that leaves off the number its target has', () => {
     const code = '// GUIDE.md#never-mock, and GUIDE.md#coverage\nexport {}'
-    const report = checkCitations(repo({ 'GUIDE.md': guide, 'src/eleven.ts': code }))
+    const report = checked(repo({ 'GUIDE.md': guide, 'src/eleven.ts': code }))
 
     expect(report.problems).toMatchObject([
       {
@@ -333,8 +337,8 @@ describe('checkCitations', () => {
   it('resolves a doc moved into docs/ by its bare name', () => {
     const notes = 'As [GUIDE.md §4.1](GUIDE.md#never-mock) says.'
 
-    expect(checkCitations(repo({ 'docs/GUIDE.md': guide, 'docs/NOTES.md': notes }))).toEqual({
-      citations: 4,
+    expect(checked(repo({ 'docs/GUIDE.md': guide, 'docs/NOTES.md': notes }))).toMatchObject({
+      counts: { citations: 4 },
       problems: [],
     })
   })
@@ -342,23 +346,60 @@ describe('checkCitations', () => {
   it('reads code only in its comments', () => {
     const code = "const label = 'GUIDE.md#nowhere' // GUIDE.md#fail-first (§4)\nexport { label }"
 
-    expect(checkCitations(repo({ 'GUIDE.md': guide, 'src/eight.ts': code }))).toEqual({
-      citations: 4,
+    expect(checked(repo({ 'GUIDE.md': guide, 'src/eight.ts': code }))).toMatchObject({
+      counts: { citations: 4 },
       problems: [],
     })
   })
 
-  it('ignores a citation in a code span, which is an example of one', () => {
-    const notes = 'Cite as `GUIDE.md#nowhere`, never `GUIDE.md §9`.'
+  it('ignores a citation or link in a code span, double-backticked too, which is an example of one', () => {
+    const notes =
+      'Cite as `GUIDE.md#nowhere`, never `GUIDE.md §9`, and link as ``[`a.ts`](src/gone.ts)``.'
 
-    expect(checkCitations(repo({ 'GUIDE.md': guide, 'NOTES.md': notes }))).toEqual({
-      citations: 3,
+    expect(checked(repo({ 'GUIDE.md': guide, 'NOTES.md': notes }))).toMatchObject({
+      counts: { citations: 3, links: 0 },
       problems: [],
+    })
+  })
+
+  it("fails a Markdown link to a path the repo lacks, read from its file's folder or the root", () => {
+    const notes = [
+      '[up](../src/one.ts), [root](/src/one.ts#L2), [folder](../src/), [whole](GUIDE.md),',
+      '[config](../package.json), [web](https://example.com/x), [own](#later), [here](src/one.ts).',
+      '[query](../src/one.ts?plain=1), [spaced](my%20notes.md), [stray](100%.md).',
+    ].join('\n')
+    const paths = [
+      'docs/GUIDE.md',
+      'docs/NOTES.md',
+      'docs/my notes.md',
+      'src/one.ts',
+      'package.json',
+    ]
+    const files = repo({ 'docs/GUIDE.md': guide, 'docs/NOTES.md': notes })
+    const report = checked(files, undefined, paths)
+
+    expect(report).toMatchObject({
+      counts: { links: 11 },
+      problems: [
+        {
+          kind: 'broken link',
+          file: 'docs/NOTES.md',
+          start: { line: 2, column: 72 },
+          end: { line: 2, column: 90 },
+          detail: 'src/one.ts opens nothing',
+        },
+        {
+          kind: 'broken link',
+          start: { line: 3, column: 57 },
+          end: { line: 3, column: 73 },
+          detail: '100%.md opens nothing',
+        },
+      ],
     })
   })
 
   it('fails a citation that lands nowhere, spanning it for the editor', () => {
-    const report = checkCitations(
+    const report = checked(
       repo({ 'GUIDE.md': guide, 'src/six.ts': '// GUIDE.md#renamed-away\nexport {}' }),
     )
 
@@ -374,7 +415,7 @@ describe('checkCitations', () => {
   })
 
   it('fails a link whose shown number is not where its id lands', () => {
-    const report = checkCitations(
+    const report = checked(
       repo({ 'GUIDE.md': guide, 'NOTES.md': '[GUIDE.md §4.2](GUIDE.md#never-mock)' }),
     )
 
@@ -390,7 +431,7 @@ describe('checkCitations', () => {
 
   it('fails a plain citation whose shown number is not where its id lands', () => {
     const code = '// GUIDE.md#never-mock (§4.2)\nexport {}'
-    const report = checkCitations(repo({ 'GUIDE.md': guide, 'src/twelve.ts': code }))
+    const report = checked(repo({ 'GUIDE.md': guide, 'src/twelve.ts': code }))
 
     expect(report.problems).toMatchObject([
       {
@@ -404,12 +445,12 @@ describe('checkCitations', () => {
 
   it('fails a code file citing one target twice, but not a doc', () => {
     const twice = 'GUIDE.md#fail-first (§4), and later GUIDE.md#fail-first (§4)'
-    const report = checkCitations(
+    const report = checked(
       repo({ 'GUIDE.md': guide, 'src/seven.ts': `// ${twice}\nexport {}`, 'NOTES.md': twice }),
     )
 
     expect(report).toMatchObject({
-      citations: 7,
+      counts: { citations: 7 },
       problems: [
         {
           kind: 'cited twice',
@@ -429,8 +470,8 @@ describe('checkCitations', () => {
       'export function save() {}',
     ].join('\n')
 
-    expect(checkCitations(repo({ 'GUIDE.md': guide, 'src/ten.ts': code }))).toEqual({
-      citations: 5,
+    expect(checked(repo({ 'GUIDE.md': guide, 'src/ten.ts': code }))).toMatchObject({
+      counts: { citations: 5 },
       problems: [],
     })
   })
@@ -446,7 +487,7 @@ describe('checkCitations', () => {
       'See [One](DOUBLED.md#same).',
     ].join('\n')
 
-    expect(checkCitations(repo({ 'DOUBLED.md': doubled })).problems).toEqual([
+    expect(checked(repo({ 'DOUBLED.md': doubled })).problems).toEqual([
       {
         kind: 'duplicate id',
         file: 'DOUBLED.md',
@@ -467,7 +508,7 @@ describe('checkCitations', () => {
   it('checks a plan like any doc, since it cites what holds today', () => {
     const plan = '# A plan\n\nStatus: next, step 2.\n\nGUIDE.md §4.1, then §9.'
 
-    expect(checkCitations(repo({ 'GUIDE.md': guide, 'PLAN.md': plan })).problems).toMatchObject([
+    expect(checked(repo({ 'GUIDE.md': guide, 'PLAN.md': plan })).problems).toMatchObject([
       {
         kind: 'prose citation',
         file: 'PLAN.md',
@@ -482,8 +523,8 @@ describe('checkCitations', () => {
     const lone =
       '# Lone\n\n## <a id="kept"></a>2. Kept\n\n## <a id="orphan"></a>3. Orphan\n\nSee §2.'
 
-    expect(checkCitations(repo({ 'LONE.md': lone }))).toEqual({
-      citations: 1,
+    expect(checked(repo({ 'LONE.md': lone }))).toMatchObject({
+      counts: { citations: 1 },
       problems: [
         {
           kind: 'uncited id',
@@ -516,7 +557,7 @@ describe('checkCitations', () => {
       'src/two.ts': code,
     }
 
-    expect(checkCitations(repo(files)).problems).toEqual([
+    expect(checked(repo(files)).problems).toEqual([
       {
         kind: 'uncited id',
         file: 'docs/RULES.md',
@@ -524,6 +565,43 @@ describe('checkCitations', () => {
         end: { line: 5, column: 21 },
         detail: 'stray is cited nowhere',
       },
+    ])
+  })
+})
+
+describe('linked', () => {
+  it('lists each kind of link and the ids, a file named among all the repo holds', () => {
+    const rules = [
+      '# Rules\n\n## <a id="kept"></a>Kept\n',
+      'See [RULES.md](RULES.md#kept), `seed.ts`, `package.json`, `seedRow()` and [the seed](src/seed.ts).',
+    ].join('\n')
+    const files = repo({ 'RULES.md': rules, 'src/seed.ts': 'export function seedRow() {}' })
+
+    expect(linked(files, ['RULES.md', 'src/seed.ts', 'package.json'])).toEqual({
+      citations: ['RULES.md: [RULES.md](RULES.md#kept)'],
+      links: ['RULES.md: src/seed.ts'],
+      files: ['RULES.md: seed.ts', 'RULES.md: package.json'],
+      declarations: ['RULES.md: seedRow()'],
+      ids: ['RULES.md#kept'],
+    })
+  })
+})
+
+describe('linkChanges', () => {
+  it('counts what came and went of each kind, a twin and a move included, and names each id', () => {
+    const before = {
+      citations: ['A.md: x', 'A.md: x'],
+      links: ['A.md: y'],
+      files: [],
+      declarations: ['A.md: f'],
+      ids: ['A.md#a'],
+    }
+    const now = { ...before, citations: ['A.md: x'], links: ['B.md: y'], ids: ['B.md#b'] }
+
+    expect(linkChanges(before, now)).toEqual([
+      'citations -1',
+      'links +1 -1',
+      'ids +1 -1 (gone A.md#a, new B.md#b)',
     ])
   })
 })

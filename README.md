@@ -62,15 +62,15 @@ To run only the flow specs: `npm run test:browser -- .flow.`, or `npm run cy:run
 
 ### Checks, each in `verify`, and their fixers
 
-| Command                | Description                                   |
-| ---------------------- | --------------------------------------------- |
-| `npm run typecheck`    | Type-check all project references (vue-tsc)   |
-| `npm run lint`         | ESLint                                        |
-| `npm run lint:fix`     | ESLint with autofix                           |
-| `npm run format:check` | Prettier check (no writes)                    |
-| `npm run format`       | Prettier write                                |
-| `npm run unused`       | Unused files, exports and dependencies (knip) |
-| `npm run citations`    | Every citation between docs and code resolves |
+| Command                | Description                                                         |
+| ---------------------- | ------------------------------------------------------------------- |
+| `npm run typecheck`    | Type-check all project references (vue-tsc)                         |
+| `npm run lint`         | ESLint                                                              |
+| `npm run lint:fix`     | ESLint with autofix                                                 |
+| `npm run format:check` | Prettier check (no writes)                                          |
+| `npm run format`       | Prettier write                                                      |
+| `npm run unused`       | Unused files, exports and dependencies (knip)                       |
+| `npm run citations`    | Every citation between docs and code resolves, and every link opens |
 
 ### Tools the agent and hooks run
 

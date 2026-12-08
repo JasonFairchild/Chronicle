@@ -1,5 +1,5 @@
-// Finds the citations and code spans in docs, skills and code comments, and resolves each citation
-// to what it lands on. A file's finds are kept until its text or the set of docs changes.
+// Finds the citations, other Markdown links and code spans in docs, skills and code comments, and
+// resolves each citation. A file's finds are kept until its text or the set of docs changes.
 import { basename, extname } from 'node:path'
 
 import { type Comment, fileComments, type Place, placeAt, type Span } from './comments.ts'
@@ -48,6 +48,13 @@ export interface Citation extends Span {
   shortUnresolved?: boolean
   /** For a short citation in a doc with numbers, the other docs beside it with its number too. */
   alsoIn?: string[]
+}
+
+/** A Markdown link that isn't a citation. */
+export interface Link extends Span {
+  file: string
+  /** Its destination as written. */
+  to: string
 }
 
 /** Text a file's citations can be in, with a way back from an offset to its place in the file. */
@@ -156,15 +163,15 @@ function passages(file: string, text: string): Passage[] {
   return [{ text, placeAt: (offset) => placeAt(text, offset), docComment: false }]
 }
 
-/** A code span, in a doc or a comment alike; an empty one pairs its backticks too. */
-const codeSpan = /`([^`\n]*)`/g
+/** Tries double backticks first, so a span with a backtick inside reads as one. */
+const codeSpan = /``(.+?)``|`([^`\n]*)`/g
 
 /**
- * Every citation in one passage of a file.
+ * Every citation in one passage of a file, and every Markdown link that isn't one.
  *
  * @param names The docs' bare names, without `.md`.
  */
-function passageCitations(file: string, passage: Passage, names: string[]): Citation[] {
+function passageCitations(file: string, passage: Passage, names: string[]) {
   const alt = names.join('|')
   // A code span is an example of a citation, not one.
   let body = passage.text.replace(codeSpan, (span) => ' '.repeat(span.length))
@@ -213,19 +220,27 @@ function passageCitations(file: string, passage: Passage, names: string[]): Cita
   const own = docKey(file)
   if (own && !isCode(file))
     read(new RegExp(section, 'g'), (m) => add(m, { doc: own, number: m[1] }, 'short'))
-  return found
+  const links: Link[] = []
+  // Last, as a prose citation can hold a link to its doc by name.
+  read(/\[[^\]\n]*\]\(([^)\s]+)\)/g, (m) => {
+    const start = passage.placeAt(m.index!)
+    const end = passage.placeAt(m.index! + m[0].length)
+    links.push({ file, to: m[1], start, end })
+  })
+  return { citations: found, links }
 }
 
 /** Every code span in one passage, but those in a fenced block, which hold code rather than name it. */
 function passageCodeSpans(passage: Passage): CodeSpan[] {
   const text = passage.text.replace(/^```.*$[\s\S]*?^```.*$/gm, (b) => b.replace(/[^\n]/g, ' '))
-  return [...text.matchAll(codeSpan)]
-    .filter((m) => m[1])
-    .map((m) => ({
-      text: m[1],
-      start: passage.placeAt(m.index + 1),
-      end: passage.placeAt(m.index + 1 + m[1].length),
-    }))
+  return [...text.matchAll(codeSpan)].flatMap((m) => {
+    // A double-backticked span drops a space each side, which lets it open or close on a backtick.
+    const padded = m[1] !== undefined && /^ .* $/.test(m[1])
+    const span = padded ? m[1].slice(1, -1) : (m[1] ?? m[2])
+    if (!span) return []
+    const at = m.index + m[0].indexOf(span)
+    return [{ text: span, start: passage.placeAt(at), end: passage.placeAt(at + span.length) }]
+  })
 }
 
 /** What each file holds as found, by path, with the text and docs' names it came from. */
@@ -235,14 +250,15 @@ const found = new Map<
     text: string
     names: string
     citations: Citation[]
+    links: Link[]
     codeSpans: CodeSpan[]
     declarations: Declaration[]
   }
 >()
 
 /**
- * A file's citations unresolved, its code spans and its declarations, read again only once its
- * text or the docs' names change.
+ * A file's citations unresolved, its other Markdown links, its code spans and its declarations,
+ * read again only once its text or the docs' names change.
  */
 export function foundIn(path: string, text: string, names: string[]) {
   // A doc added or gone changes what reads as a citation, in every file.
@@ -250,10 +266,12 @@ export function foundIn(path: string, text: string, names: string[]) {
   const kept = found.get(path)
   if (kept?.text === text && kept.names === key) return kept
   const each = passages(path, text)
-  const citations = each.flatMap((p) => passageCitations(path, p, names))
+  const read = each.map((p) => passageCitations(path, p, names))
+  const citations = read.flatMap((r) => r.citations)
+  const links = read.flatMap((r) => r.links)
   const declarations = fileDeclarations(path, text) ?? []
   const codeSpans = each.flatMap(passageCodeSpans)
-  const parsed = { text, names: key, citations, codeSpans, declarations }
+  const parsed = { text, names: key, citations, links, codeSpans, declarations }
   found.set(path, parsed)
   return parsed
 }

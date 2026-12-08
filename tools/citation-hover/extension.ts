@@ -422,14 +422,14 @@ const diagnostics = vscode.languages.createDiagnosticCollection('citations')
  * Every citable file's problems, in the repo as one editor holds it: what the check fails as an
  * error, since a commit with one fails, and an ambiguous name as information.
  */
-function diagnose({ root, citations, check, files }: Repo) {
+function diagnose({ root, citations, check, files, paths }: Repo) {
   const byFile = new Map<string, vscode.Diagnostic[]>()
   const add = (file: string, diagnostic: vscode.Diagnostic) => {
     diagnostic.source = 'citations'
     byFile.set(file, [...(byFile.get(file) ?? []), diagnostic])
   }
   // Given no git HEAD, the check leaves out its two checks against it, which pre-commit still runs.
-  for (const p of check.checkCitations(files).problems) {
+  for (const p of check.checkCitations(files, undefined, paths)) {
     const diagnostic = new vscode.Diagnostic(range(p), p.detail, vscode.DiagnosticSeverity.Error)
     diagnostic.code = p.kind
     add(p.file, diagnostic)

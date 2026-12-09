@@ -85,6 +85,30 @@ describe('checkCitations', () => {
     })
   })
 
+  it('resolves a lettered part and its rules, and fails a link showing the wrong one', () => {
+    const plan = [
+      '# Plan',
+      '',
+      '## <a id="decided"></a>Decided',
+      '',
+      '### <a id="diff"></a>D1 Diff',
+      '',
+      '- <a id="gap"></a>**D1.1 -** A gap.',
+      '',
+      'See §D1 and §D1.1, [PLAN.md, "Decided"](PLAN.md#decided), and [PLAN.md §D1.2](PLAN.md#gap).',
+    ].join('\n')
+
+    expect(checked(repo({ 'PLAN.md': plan }))).toMatchObject({
+      counts: { citations: 4 },
+      problems: [
+        {
+          kind: 'stale number',
+          detail: '[PLAN.md §D1.2](PLAN.md#gap) shows §D1.2, lands on §D1.1',
+        },
+      ],
+    })
+  })
+
   it('resolves a short citation by the one other doc its paragraph cites, in a doc with no numbers', () => {
     const notes = '[GUIDE.md §4](GUIDE.md#fail-first) leads, and §4.1 follows.\n\nAlone, §4.2.'
     const report = checked(repo({ 'GUIDE.md': guide, 'NOTES.md': notes }))

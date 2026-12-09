@@ -1,7 +1,7 @@
-// What changed between two versions of an entry, as a reader sees it (PRODUCT.md#history-diff
-// (§5.2)). It compares outcomes, `docToPlainText` of each, never the steps between them, so it
-// works across any two versions, even ones whose steps can't be replayed. Words only, so a
-// formatting-only revision shows no diff here, though the product shows it as formatting.
+// What changed between two versions of an entry, as a reader sees it
+// (CHRONICLE_PLAN.md#history-diff (§D1)). It compares outcomes, `docToPlainText` of each, never
+// the steps between them, so it works across any two versions, even ones whose steps can't be
+// replayed. Words only: a formatting-only revision shows no diff here, its formatting shown apart.
 
 import { docToPlainText, type EntryDocument } from './entryDocument'
 

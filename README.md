@@ -121,4 +121,4 @@ req.onsuccess = () => {
 
 ## Roadmap
 
-See [PRODUCT.md](./PRODUCT.md) for how the app behaves and what's decided next, and [CHRONICLE_PLAN.md](./CHRONICLE_PLAN.md) for priorities.
+See [PRODUCT.md](./PRODUCT.md) for how the app behaves today, and [CHRONICLE_PLAN.md](./CHRONICLE_PLAN.md) for what comes next and what's decided or imagined beyond it.

@@ -42,9 +42,9 @@ An anchor-mode session seals in one all-or-nothing write ([`EntryRepository.crea
 
 **Annotation vs update is derived at seal time**, from the anchors the session placed ([`relationTypeForAnchors`](src/domain/anchors.ts)), so a new_related draft carries no `Entry.relation_type`.
 
-**Before sealing**, a session may still change the anchors it placed ([AUTHORING.md](AUTHORING.md#draft-base-version) says how it knows which). **After sealing, anchors are fixed** in every editor, by the guard above — append-only, like entries. Revising a related entry ([PRODUCT.md §5.4](PRODUCT.md#revising-related)) would reopen its own anchors as ordinary document steps on the parent.
+**Before sealing**, a session may still change the anchors it placed ([AUTHORING.md](AUTHORING.md#draft-base-version) says how it knows which). **After sealing, anchors are fixed** in every editor, by the guard above — append-only, like entries. Revising a related entry ([CHRONICLE_PLAN.md §1.4.15](CHRONICLE_PLAN.md#own-anchors)) would reopen its own anchors as ordinary document steps on the parent.
 
-<a id="color"></a>**Color.** Never stored: computed at render time, today by kind (--color-anchor-* in `assets/main.css`), so a scheme added later ([PRODUCT.md §6.4.3](PRODUCT.md#color-schemes)) never touches history.
+<a id="color"></a>**Color.** Never stored: computed at render time, today by kind (--color-anchor-* in `assets/main.css`), so a scheme added later ([CHRONICLE_PLAN.md §M4.3](CHRONICLE_PLAN.md#color-schemes)) never touches history.
 
 ## <a id="version-chains"></a>Version chains
 
@@ -62,7 +62,7 @@ A connection is a directional edge: `Entry.parent_id` is the source, `Entry.targ
 
 **`Entry.parent_id` alone defines containment; `Entry.target_id` is gathered but never traversed.** Walking `Entry.target_id` as if it were a parent breaks three things: a related entry on a connection folds into both endpoints and counts twice; connections chain, so the walk can cycle, and a visited set makes the result depend on traversal order; and "an entry's subtree" stops being well defined. So a connection's children belong to the connection.
 
-[PRODUCT.md §5.7](PRODUCT.md#connecting) folds connections into related entries, with targets versioned like content; CHRONICLE_PLAN.md has the engineering.
+[CHRONICLE_PLAN.md §1.4.13](CHRONICLE_PLAN.md#connections-folded) folds connections into related entries, with targets versioned like content.
 
 ## Fields
 
@@ -80,7 +80,7 @@ Every record is an [`Entry`](src/types/entry.ts). What each relation type sets:
 
 <a id="title-field"></a>**The title is a plain field beside the document**, folded through the version chain like the dates, and never parsed out of content. It is edited in an `<input>`, not as a node in the document, which makes it immune to the toolbar, `## `, and paste by construction. It produces no steps, so it is absent from the authoring trace.
 
-**Location and original_medium are small vocabularies the author grows**, stored as plain strings, so a picker's options are the values already in use ([PRODUCT.md §5.11.1](PRODUCT.md#detail-picker)) and can't drift from the data. They are separate fields rather than tags because where and what it was written in are different questions from topic; if tags arrive and this proves wrong, they collapse into tags.
+**Location and original_medium are small vocabularies the author grows**, stored as plain strings, so a picker's options are the values already in use ([CHRONICLE_PLAN.md §D8.1](CHRONICLE_PLAN.md#detail-picker)) and can't drift from the data. They are separate fields rather than tags because where and what it was written in are different questions from topic; if tags arrive and this proves wrong, they collapse into tags.
 
 **There is no type or content_format field.** An entry with an image is a document containing an image node, and its content is always a serialized document.
 
@@ -92,7 +92,7 @@ Every record is an [`Entry`](src/types/entry.ts). What each relation type sets:
 - **ProseMirror block ids as anchors.** Node attributes duplicate on split and vanish on merge, and give paragraph granularity where users want a sentence.
 - **Injecting repositories with Vue's provide/inject** in place of the composition root's module exports (`repositories/index.ts`). It would isolate app instances running side by side, which a single-user app doesn't have, and Pinia stores can only inject inside an active app. Revisit if that isolation is ever needed, or to give each spec a database of its own: deleting it would fence off its late writes, retiring most of teardown's drain (`testStorage.ts`), at the cost of every store and `useMedia` injecting, and a way for specs to seed that test's instance.
 - **Several parents for one related entry.** It is `Entry.target_id` traversed as a parent, so it breaks what Connections lists: anything beneath it is reached twice from an entry above both parents, and an entry's subtree stops being well defined. Several targets, gathered and never traversed, let an entry be about several others without that.
-- **Moving a related entry to another parent.** Containment that changes over time makes every subtree depend on when it's read, and the entry's anchors stay in the first parent's document. A related entry stays about its parent for good ([PRODUCT.md §5.4.3](PRODUCT.md#saves-either-side)).
+- **Moving a related entry to another parent.** Containment that changes over time makes every subtree depend on when it's read, and the entry's anchors stay in the first parent's document. A related entry stays about its parent for good ([CHRONICLE_PLAN.md §1.4.16](CHRONICLE_PLAN.md#saves-either-side)).
 - **Anchors as offsets stored on the related entry**, resolved by a fallback ladder (exact position, mapped through steps, quote search, orphaned). Every failure traced to one cause — a fact about the parent's document stored somewhere else — and moving anchors into the parent deleted the ladder.
 - **Wording stored on the related entry**, so the parent only ever gains marks. A bare insertion still needs a node for its position, typing wording needs a field again, the parent at a time T needs each related entry's state at T, and wording loses its writing history.
 - **Wording as an atom node** whose attribute an `<input>` rewrote whole on each keystroke, built first. Its events recorded no deletions and missed paste, undo took back the whole box, and the history view could show only whole-wording frames.

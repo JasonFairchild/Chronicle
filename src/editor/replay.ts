@@ -49,7 +49,7 @@ export function applySteps(transform: Transform, steps: readonly unknown[]): boo
 
 /**
  * The document after each of `indices` events, in one pass; fewer come back if replay stops early.
- * Only specs call it for now: it's the keystroke replay of PRODUCT.md#zoom-scrubber (§6.2.2).
+ * Only specs call it for now: it's the keystroke replay of CHRONICLE_PLAN.md#zoom-scrubber (§M2.2).
  *
  * @param indices Event counts, ascending: 0 gives the base, `events.length` the finished document.
  */

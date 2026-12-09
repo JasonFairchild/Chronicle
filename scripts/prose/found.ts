@@ -7,7 +7,7 @@ import { type Declaration, fileDeclarations } from './declarations.ts'
 
 /** Anything a citation can land on, cited or not: a heading, or a rule with an id or a number. */
 export interface Target {
-  /** `4` or `5.2`, from a numbered heading or rule. */
+  /** "4", "5.2" or a lettered "D1.2", from a numbered heading or rule. */
   number?: string
   id?: string
   line: number
@@ -76,6 +76,9 @@ export function docKey(path: string): string | undefined {
   return undefined
 }
 
+/** Numbers joined by dots, the first after a letter where a doc numbers a part apart, as "D1.2". */
+const sectionNumber = String.raw`[A-Z]?\d+(?:\.\d+)*`
+
 /** A doc's headings, ids and numbered rules, each with the lines it spans. */
 export function targets(text: string): Target[] {
   const lines = text.split(/\r?\n/)
@@ -89,7 +92,9 @@ export function targets(text: string): Target[] {
       start: { line: i + 1, column: leadStart },
       end: { line: i + 1, column: end },
     })
-    const heading = /^(#{1,6})\s+(?:<a id="([^"]+)"><\/a>)?(?:(\d+(?:\.\d+)*)\.?\s)?/.exec(line)
+    const heading = new RegExp(
+      String.raw`^(#{1,6})\s+(?:<a id="([^"]+)"><\/a>)?(?:(${sectionNumber})\.?\s)?`,
+    ).exec(line)
     if (heading) {
       const [, marks, id, number] = heading
       const level = marks.length
@@ -97,7 +102,7 @@ export function targets(text: string): Target[] {
       return
     }
     const rule =
-      /^\s*(?:[-*]\s+|\d+\.\s+)?(?:<a id="([^"]+)"><\/a>)?(?:\*\*(\d+(?:\.\d+)+) -\*\*)?/.exec(
+      /^\s*(?:[-*]\s+|\d+\.\s+)?(?:<a id="([^"]+)"><\/a>)?(?:\*\*([A-Z]?\d+(?:\.\d+)+) -\*\*)?/.exec(
         line,
       )!
     if (!rule[1] && !rule[2]) return
@@ -194,7 +199,7 @@ function passageCitations(file: string, passage: Passage, names: string[]) {
     found.push({ file, start, end, raw, inDocComment: passage.docComment, form, ...cited })
   }
   const doc = String.raw`(?:\b(${alt})\.md|(${skillFile}))`
-  const section = String.raw`§\s?(\d+(?:\.\d+)*)`
+  const section = String.raw`§\s?(${sectionNumber})`
   read(new RegExp(String.raw`\[([^\]]*)\]\([^)\s]*?${doc}#([^)\s]+)\)`, 'g'), (m) =>
     add(m, {
       doc: m[2] ? `${m[2]}.md` : m[3],

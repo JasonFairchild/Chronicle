@@ -45,7 +45,7 @@ It is independent of the review units: each commit stands alone, so a file's spe
 - **EntryList and TimelineView each get a small pair. EntryList's `emptyMessage` prop is dropped:**
   - It came with the generated first commit (459b548), and nothing has ever passed it.
   - EntryDetailView renders its own cards rather than an EntryList.
-  - [PRODUCT.md §5.6](PRODUCT.md#timeline-views) has the timeline becoming visual, not a list.
+  - [CHRONICLE_PLAN.md §D4](CHRONICLE_PLAN.md#timeline-views) has the timeline becoming visual, not a list.
   - Its plausible use is "nothing matches these filters", which can come with the filters ([CLAUDE.md §1.1](CLAUDE.md#no-backward-compat)).
 - **No spec, with the reason noted in TESTING.md:**
   - `main.ts`: bootstrap, outside coverage.
@@ -55,7 +55,7 @@ It is independent of the review units: each commit stands alone, so a file's spe
   - src/testing/, `*.d.ts`, `main.css`: not app code.
   - `App.vue`: App.flow.
   - The four editor files: until Track B.
-- **NewConnectionView is out of scope.** Item 4 removes it. Its specs aren't trimmed. New specs include new_connection only where a function switches on kind, for item 4 to delete.
+- **NewConnectionView is out of scope.** Folding connections into related entries ([CHRONICLE_PLAN.md §1.4.13](CHRONICLE_PLAN.md#connections-folded)) removes it. Its specs aren't trimmed. New specs include new_connection only where a function switches on kind, for the fold to delete.
 
 ## Mechanics found so far
 

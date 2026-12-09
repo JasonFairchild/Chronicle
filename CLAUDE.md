@@ -11,8 +11,8 @@ Every record is one immutable `Entry`; updates, annotations, connections, and re
 | ENTRY_MODEL.md | how entries, anchors, versions and connections are held, and why | `types/entry.ts`, src/domain/, src/repositories/ |
 | AUTHORING.md | how capture, marks, mark sets and drafts work, and why | `traceRecorder.ts`, `marks.ts`, `replay.ts`, `markFrames.ts`, draft stores |
 | TESTING.md | how tests are written; every file in src/ has a spec of its own | any test, or a source file without one |
-| PRODUCT.md | what the writer sees and can do: built, decided, maybe | anything user-visible |
-| CHRONICLE_PLAN.md | priorities and decided engineering work | planning or scoping work |
+| PRODUCT.md | what the writer sees and can do today | anything user-visible |
+| CHRONICLE_PLAN.md | what's next, and what's decided or imagined but not built, product and engineering together | planning or scoping work |
 | ARCHITECTURE.md | the one-page diagram of layers and flow; type names by stage | adding, removing or rerouting a store, table, repository or flow; naming a shared type |
 
 Follow a citation with `npm run cite -- '<ref>'`, which prints only what it lands on, rather than reading its file, unless you're changing that file.
@@ -38,6 +38,7 @@ Follow a citation with `npm run cite -- '<ref>'`, which prints only what it land
   - <a id="param-tags"></a>**2.2.2 -** What a doc comment says of one parameter alone, what it's for past its name and type, what it must be, or why it's there, is an `@param name …`, without TSDoc's hyphen, which TypeScript shows as text. Signature help shows it beside the summary as that argument is typed, and the parameter's own hover shows it with nothing else, so it reads alone. A summary keeps naming the parameters it's about, and no `@param` is required.
   - **2.2.3 -** Everything else is `//`: a file's header, a comment inside any other function body, and one covering several declarations. A short comment on one statement trails it, moved above only if it won't fit.
 - <a id="file-header"></a>**2.3 -** A file's header opens it, above its imports, and is the one home for what's true of the file as a whole: its role, what it owns or leaves to another file, why it stands apart, a constraint it lives under. A file gets one when someone opening it would ask what its name and folder don't answer, unless one export carries the file, whose `/** */` holds it instead, read wherever that export is used; that export is named after the file (as is, capitalized, or after `use`), which is how the citation hover finds it. A spec rarely needs one, its subject being in its name.
+- <a id="backticks"></a>**2.4 -** In comments and docs alike, a name in this repo is backticked where it links, since the citation hover links a backticked name and a doc comment's hover sets it as code. A literal that isn't code, as an example label ("D1.2"), is quoted instead.
 
 ### 3. Where code goes
 

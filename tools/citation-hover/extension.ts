@@ -65,6 +65,44 @@ interface Repo {
   files: Map<string, string>
 }
 
+/** A repo's paths and files as on disk, kept between reads. */
+interface Disk {
+  paths: string[]
+  files: Map<string, string>
+  /** Whether a file was created, changed or deleted since they were read. */
+  stale: boolean
+  watcher: vscode.FileSystemWatcher
+}
+
+/** Each repo's `Disk`, by root, as listing the repo spawns git and blocks the extension host. */
+const disks = new Map<string, Disk>()
+
+/** A `Disk` for the repo at `root`, stale until first read and each time its watcher fires. */
+function watched(root: string): Disk {
+  const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(root, '**/*'))
+  const disk: Disk = { paths: [], files: new Map(), stale: true, watcher }
+  // Git writes its own files as it runs, and they aren't in its list.
+  const changed = (uri: vscode.Uri) => {
+    if (!repoPath(root, uri).startsWith('.git/')) disk.stale = true
+  }
+  watcher.onDidCreate(changed)
+  watcher.onDidChange(changed)
+  watcher.onDidDelete(changed)
+  disks.set(root, disk)
+  return disk
+}
+
+/** The repo at `root` as on disk, listed and read again only once something there has changed. */
+function onDisk(root: string, reads: Resolver['reads']): Disk {
+  const disk = disks.get(root) ?? watched(root)
+  if (disk.stale) {
+    disk.paths = reads.listRepo(root)
+    disk.files = reads.readRepo(root, disk.paths)
+    disk.stale = false
+  }
+  return disk
+}
+
 /** The repo holding a document, if it has the resolver and the document is citable. */
 async function opened(document: vscode.TextDocument): Promise<Repo | undefined> {
   const root = repoRoot(document.uri.fsPath)
@@ -74,12 +112,12 @@ async function opened(document: vscode.TextDocument): Promise<Repo | undefined> 
   const reads: Resolver['reads'] = await load('repo.ts')
   const path = repoPath(root, document.uri)
   if (!reads.citable(path)) return undefined
-  const paths = reads.listRepo(root)
-  const files = reads.readRepo(root, paths)
-  // Every unsaved buffer, so each file's diagnostics match what its editor shows.
+  const { paths, files: onDiskFiles } = onDisk(root, reads)
+  const files = new Map(onDiskFiles)
+  // Every open file's buffer, as a save reaches the cache only once the watcher reports it.
   for (const open of vscode.workspace.textDocuments) {
     const at = repoPath(root, open.uri)
-    if (open.isDirty && files.has(at)) files.set(at, open.getText())
+    if (open.uri.scheme === 'file' && files.has(at)) files.set(at, open.getText())
   }
   files.set(path, document.getText())
   const citations: Resolver['citations'] = await load('citations.ts')
@@ -452,13 +490,30 @@ function diagnose({ root, citations, check, files, paths }: Repo) {
   for (const [file, list] of byFile) diagnostics.set(fileUri(root, file), list)
 }
 
-/** Marks each editor showing `document` and diagnoses the repo, from one read of it. */
+/** Marks each editor showing `document` and, if it is a working file, diagnoses the repo. */
 async function refresh(document: vscode.TextDocument) {
   const repo = await opened(document)
   if (!repo) return
   for (const editor of vscode.window.visibleTextEditors)
     if (editor.document === document) mark(editor, repo)
-  diagnose(repo)
+  // A git: document in a diff sits at its working file's path, holding HEAD's or the index's text.
+  if (document.uri.scheme === 'file') diagnose(repo)
+}
+
+/** Typing's pause before a refresh, in ms: skips keys typed steadily, short of a hover's delay. */
+const typingPause = 250
+
+/** Each typed document's refresh, waiting for typing to pause. */
+const pending = new Map<vscode.TextDocument, ReturnType<typeof setTimeout>>()
+
+/** Refreshes `document` once typing in it pauses, each change putting it off again. */
+function typed(document: vscode.TextDocument) {
+  clearTimeout(pending.get(document))
+  const run = () => {
+    pending.delete(document)
+    void refresh(document)
+  }
+  pending.set(document, setTimeout(run, typingPause))
 }
 
 export function activate(context: vscode.ExtensionContext): void {
@@ -478,7 +533,15 @@ export function activate(context: vscode.ExtensionContext): void {
     new Set(editors.map((e) => e.document)).forEach(refresh)
   context.subscriptions.push(
     window.onDidChangeVisibleTextEditors(shown),
-    workspace.onDidChangeTextDocument(({ document }) => refresh(document)),
+    workspace.onDidChangeTextDocument(({ document }) => typed(document)),
   )
   shown(window.visibleTextEditors)
+}
+
+/** Stops each repo's watcher, made on its first read rather than here, and each refresh waiting. */
+export function deactivate(): void {
+  for (const timer of pending.values()) clearTimeout(timer)
+  pending.clear()
+  for (const { watcher } of disks.values()) watcher.dispose()
+  disks.clear()
 }

@@ -72,7 +72,7 @@ let heldSteps: unknown[] = []
  * flow). Interlinear turned out to be tricky to get right — it wants to float "mainly placed with
  * the caret" without pushing or overlapping trailing text, which a first attempt didn't land — so
  * it's parked here rather than removed, for whenever there's a real display-setting to choose
- * between them (CHRONICLE_PLAN.md#unmistakable-anchors (§M4)).
+ * between them (CHRONICLE_PLAN.md#raised-wording (§M4.4)).
  */
 const ANCHOR_MARKUP_MODE: 'inline' | 'interlinear' = 'inline'
 

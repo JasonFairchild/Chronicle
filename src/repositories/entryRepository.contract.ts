@@ -6,11 +6,7 @@ import { createEntryInput } from '@/types/entry'
 
 import type { EntryRepository } from './entryRepository'
 
-/**
- * What any `EntryRepository` must do, run today against Dexie. It is the planned SQLite adapter's
- * acceptance test (CHRONICLE_PLAN.md): swapping the backend at the composition root is safe once
- * the new adapter passes the same assertions.
- */
+/** What any `EntryRepository` must do (TESTING.md#contract-suites). */
 export function runEntryRepositoryContract(
   label: string,
   createRepository: () => EntryRepository | Promise<EntryRepository>,

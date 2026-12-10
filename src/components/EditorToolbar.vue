@@ -71,9 +71,7 @@ interface ToolbarAction {
  * The toolbar, as data, grouped the way the buttons are laid out. Heading levels belong to the
  * text-style select, not this row.
  *
- * Strikethrough is included: it is ordinary formatting here, distinct from an anchor-op strike (a
- * related entry retracting part of its parent) by its own presentation, not by being withheld from
- * the toolbar. See CHRONICLE_PLAN.md#unmistakable-anchors (§M4).
+ * Strikethrough is included, as ordinary formatting (PRODUCT.md#strike-is-formatting (§4.1.6)).
  */
 interface ToolbarGroups {
   history: ToolbarAction[]

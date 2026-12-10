@@ -11,11 +11,6 @@ function stripStorage(entry: StoredEntry): Entry {
   return rest
 }
 
-/**
- * SQLite WASM + OPFS is the preferred long-term adapter (CHRONICLE_PLAN.md); Dexie ships first
- * because it needs no cross-origin isolation headers. `entryRepository.contract.ts` is what the
- * SQLite adapter will have to pass to replace it.
- */
 export class DexieEntryRepository implements EntryRepository {
   constructor(private db: ChronicleDatabase) {}
 

@@ -10,7 +10,7 @@ Every record is one immutable `Entry`; updates, annotations, connections, and re
 | --- | --- | --- |
 | ENTRY_MODEL.md | how entries, anchors, versions and connections are held, and why | `types/entry.ts`, src/domain/, src/repositories/ |
 | AUTHORING.md | how capture, marks, mark sets and drafts work, and why | `traceRecorder.ts`, `marks.ts`, `replay.ts`, `markFrames.ts`, draft stores |
-| TESTING.md | how tests are written; every file in src/ has a spec of its own | any test, or a source file without one |
+| TESTING.md | how tests are written; every file in src/ gets a spec of its own | any test, or a source file without one |
 | PRODUCT.md | what the writer sees and can do today | anything user-visible |
 | CHRONICLE_PLAN.md | what's next, and what's decided or imagined but not built, product and engineering together | planning or scoping work |
 | ARCHITECTURE.md | the one-page diagram of layers and flow; type names by stage | adding, removing or rerouting a store, table, repository or flow; naming a shared type |

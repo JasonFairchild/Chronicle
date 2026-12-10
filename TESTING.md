@@ -31,7 +31,7 @@ Tests are one design, judged together rather than file by file, at three levels.
 
 - **3.1 -** Each file in src/ has a spec of its own, proving the code in it at its seams: what it takes in, what it produces, what it calls on the files it uses. The real stack beneath is how a spec acts and observes, not what it's about. A file with nothing worth proving is a candidate to merge into its caller; a definitions file whose value is the point, such as the schema or the route table, tests that value. Scripts and tools are looser (§3.7).
 - **3.2 -** For a component, what it produces is everything its screen does: every state it can show, how it responds — empty and error states, validation, what each control does there — and where it sends the writer next, even when a flow walks through them. A link is checked by its href, not followed: landing there is the destination's to prove.
-- **3.3 -** A file's users prove only their wiring of it. A component spec doesn't re-prove the store it runs on: the store's spec proves its fault handling, a failed write or a conflict, and the screen's proves what it shows for one. A flow leans on what each screen does along the way, such as where it navigates, without asserting it.
+- <a id="consumers-prove-wiring"></a>**3.3 -** A file's consumers prove only their wiring of it. A component spec doesn't re-prove the store it runs on: the store's spec proves its fault handling, a failed write or a conflict, and the screen's proves what it shows for one. A flow leans on what each screen does along the way, such as where it navigates, without asserting it.
 - **3.4 -** Don't test child components. They get their own specs, or are treated as third party. Selecting or interacting with a child's elements as a means to an end is fine; asserting on behavior that belongs to the child is not.
 - **3.5 -** Where a parent only configures a child, assert the configuration, not its effect. A table's `striped` prop, say, darkens every other row: the table's own spec proves that once, and each parent proves it passes `striped` under the right conditions, not the row colors.
 - <a id="mirror-specs"></a>**3.6 -** The one deliberate duplicate is the mirror. A .browser.test.ts and its .cy.ts have the same cases, to compare the two runners: don't consolidate them.
@@ -97,7 +97,7 @@ Leave a page the way the writer would, by the header's links or back through the
 
 They prove a file's code directly: many cases as a table of inputs, and timing, ordering and races driven deterministically.
 
-**A contract suite proves once what every implementation of an interface must do.** A repository gets one only once a second backend is planned for it, as entries and drafts have ([README.md, "Storage sits behind four repository interfaces"](README.md#repository-interfaces)); mark sets and media are proven by their one adapter's spec. Contracts run in the browser only: in node, Dexie runs on fake-indexeddb, so a contract would prove the fake rather than the adapter.
+<a id="contract-suites"></a>**A contract suite proves once what every implementation of an interface must do.** A repository gets one only once a second backend is planned for it, as entries and drafts have ([README.md, "Storage sits behind four repository interfaces"](README.md#repository-interfaces)); mark sets and media are proven by their one adapter's spec. Contracts run in the browser only: in node, Dexie runs on fake-indexeddb, so a contract would prove the fake rather than the adapter.
 
 ## <a id="coverage"></a>Coverage
 

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-// A plain list for now; what the timeline is meant to become is CHRONICLE_PLAN.md#timeline-views (§D4).
-
 import { onMounted } from 'vue'
 
 import EntryList from '@/components/EntryList.vue'

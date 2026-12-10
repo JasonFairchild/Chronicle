@@ -1,5 +1,4 @@
-// The composition root (CLAUDE.md#composition-root): each repository interface gets its backend
-// here alone, so moving to SQLite WASM + OPFS (CHRONICLE_PLAN.md) changes only this file.
+// The composition root (README.md#repository-interfaces).
 
 import { ChronicleDatabase } from './chronicleDatabase'
 import { DexieDraftRepository } from './dexieDraftRepository'

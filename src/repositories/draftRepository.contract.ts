@@ -14,7 +14,7 @@ export interface DraftStorage {
   entries: EntryRepository
 }
 
-/** What any `DraftRepository` must do, for the same reason as the entry contract. */
+/** What any `DraftRepository` must do (TESTING.md#contract-suites). */
 export function runDraftRepositoryContract(
   label: string,
   createStorage: () => DraftStorage | Promise<DraftStorage>,

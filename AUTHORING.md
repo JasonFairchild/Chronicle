@@ -30,7 +30,7 @@ A [`MarkSet`](src/types/markSet.ts) is one entry's session read under one policy
 
 <a id="net-frames"></a>**A frame stores only its net change** since the previous mark ([`markFrames.ts`](src/editor/markFrames.ts)), usually one replace step, so storage is about the final document plus what was deleted along the way. Measured on a session of 31.5k events and 696 marks, frames took 191 KB against 12 MB for a document per frame, built in 111 ms and played back in 11 ms, so there are no keyframes.
 
-A frame's changes come from its steps (`MarkFrame.changes`); comparing two versions, where no steps may exist, is `diffDocuments`' job.
+A frame's changes come from its steps (`MarkFrame.changes`), clipped to where its documents differ.
 
 A default set is built lazily ([`useMarkSetsStore.loadMarkSets`](src/stores/markSetsStore.ts)). A draft has none, since its log is still growing.
 
@@ -46,11 +46,9 @@ The draft store is persisted through the same local-first layer as entries ("Dra
 
 <a id="draft-seals-into"></a>A [`Draft`](src/types/draft.ts) of kind new_root, new_connection or revision seals into one entry, the entry document becoming its trace. A new_related draft, the one kind that also holds the parent's document, seals into the related entry, plus a parent revision if anything was anchored, the parent document becoming that revision's trace. Its kind is also what the drafts list reads, to say what a draft is attached to and where it reopens ([`draftLocation`](src/router/draftQuery.ts)).
 
-**The draft carries every versioned field but the media references** (`DraftFields`), and its values are what gets sealed.
-
 <a id="draft-base-version"></a>**Each document records the version it started from**, which sealing copies into the revision it writes, refused if stale ([ENTRY_MODEL.md, "Version chains"](ENTRY_MODEL.md#version-chains)). A change is measured from that version, not the current one, so a stale draft left unchanged holds no work. The parent's base version also says which anchors this session may still change: those placed since it ([`anchorsPlacedSince`](src/domain/anchors.ts)).
 
-**A draft that could revise an entry is a claim** ([PRODUCT.md §4.8.6](PRODUCT.md#one-draft-per-entry)): a revision draft, or a new_related one whose anchors revise the parent ([`versionsRevisedBy`](src/types/draft.ts)). It is written as the session begins (`useDraftsStore.beginDraft`), and released when the session is let go holding no work (`useDraftsStore.abandonDraft`). A tab closed mid-session can't be relied on to finish a delete, so that draft stays, and if its entry moves on meanwhile, sealing refuses it ("Draft safety", below).
+**A draft that could revise an entry is a claim** ([PRODUCT.md §4.8.6](PRODUCT.md#one-draft-per-entry)): a revision draft, or any new_related one ([`versionsRevisedBy`](src/types/draft.ts) says why). It is written as the session begins (`useDraftsStore.beginDraft`), and released when the session is let go holding no work (`useDraftsStore.abandonDraft`). A tab closed mid-session can't be relied on to finish a delete, so that draft stays, and if its entry moves on meanwhile, sealing refuses it ("Draft safety", below).
 
 ## <a id="draft-safety"></a>Draft safety
 

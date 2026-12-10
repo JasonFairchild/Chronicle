@@ -46,7 +46,7 @@ It is independent of the review units: each commit stands alone, so a file's spe
   - It came with the generated first commit (459b548), and nothing has ever passed it.
   - EntryDetailView renders its own cards rather than an EntryList.
   - [CHRONICLE_PLAN.md §D4](CHRONICLE_PLAN.md#timeline-views) has the timeline becoming visual, not a list.
-  - Its plausible use is "nothing matches these filters", which can come with the filters ([CLAUDE.md §1.1](CLAUDE.md#no-backward-compat)).
+  - Its plausible use is "nothing matches these filters", which can come with the filters.
 - **No spec, with the reason noted in TESTING.md:**
   - `main.ts`: bootstrap, outside coverage.
   - `chronicleDatabase.ts`: each index is proven by the adapter query that needs it; a missing one throws.
@@ -54,7 +54,7 @@ It is independent of the review units: each commit stands alone, so a file's spe
   - The type-only interface files (`entry.ts`/`draft.ts`/`markSet.ts`/`mediaRepository.ts`): their contract, or for mark sets and media, their one adapter's spec.
   - src/testing/, `*.d.ts`, `main.css`: not app code.
   - `App.vue`: App.flow.
-  - The four editor files: until Track B.
+  - `extensions.ts` and `anchorCommands.ts`: until Track B.
 - **NewConnectionView is out of scope.** Folding connections into related entries ([CHRONICLE_PLAN.md §1.4.13](CHRONICLE_PLAN.md#connections-folded)) removes it. Its specs aren't trimmed. New specs include new_connection only where a function switches on kind, for the fold to delete.
 
 ## Mechanics found so far
@@ -235,7 +235,7 @@ When a commit changes how a test is written, not just what it proves, grep the o
     - TESTING.md gains a short "Files without a spec of their own" list, with the reasons above.
     - CODE_REVIEW.md:
       - Each unit's "Specs:" list gains the new specs (Track A units 1–5; Track B unit 4 for `markSet.test`).
-      - Track B unit 2's "No specs of their own: DocumentEditor's cover them" becomes: each gets its own spec in that unit, and DocumentEditor's are cut to wiring, with the editor notes from Decisions.
+      - Track B unit 2's "DocumentEditor's cover the rest" becomes: `extensions.ts` and `anchorCommands.ts` each get their own spec in that unit, and DocumentEditor's are cut to wiring, with the editor notes from Decisions.
       - Its pointers to this file go.
     - "Mechanics found so far" moves to the write-tests skill's `mechanics.md`.
     - This file is deleted.

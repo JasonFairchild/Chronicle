@@ -1,8 +1,8 @@
 # Chronicle — Plan
 
-What comes next, and every idea for Chronicle not yet built, recorded as it comes up, in whatever terms make it clear, until it's ready for a plan of its own. A feature that ships moves to PRODUCT.md, rewritten from what it will do to what it does.
+What comes next, and every idea for Chronicle not yet built, in whatever terms make it clear, until it's ready for a plan of its own. A feature that ships moves to PRODUCT.md, rewritten from what it will do to what it does.
 
-- **Next** lists the priorities in order, and §1 to §3 hold them, numbered as listed. **Decided, not yet prioritized** is lettered D, and **May or may not** M, so their numbers stay put as priorities come and go. Ideas go into May or may not the moment they occur, so they stop taking up room in anyone's head.
+**Decided, not yet prioritized** is lettered D, and **May or may not** M, so their numbers stay put as priorities come and go. Ideas go into May or may not the moment they occur, so they stop taking up room in anyone's head.
 
 ---
 
@@ -20,13 +20,9 @@ In order. Each priority names its work in a sentence or two, with why it comes w
 2. **Seed data carrying a real authoring trace**, so the history view has long, replayable sessions to be designed against.
 3. **The scrubbable history view** (§3).
 
----
-
-## <a id="review"></a>1. Review
-
 ### <a id="question-reconstruct"></a>1.2 Questioning `reconstructEntryState`, and whether a revision is an entry
 
-CLAUDE.md calls current state and state at time T, through it, core features: does that hold up? Today it builds the timeline's roots, `getAggregatedEntry` (EntryDetailView, DraftsView, useDraftSession, NewConnectionView), and `currentVersionId`, but no app caller passes `asOf`; only specs reach state at time T. What does each caller need from it, and is there a simpler shape that serves them? With it: should an entry's identity and place sit apart from its versions, as MediaWiki's page and revision tables do, rather than each revision being an `Entry` row? For: `Entry.base_version_id` and `Entry.revision_mode` mean something only on a revision, and `Entry.target_id`, `Entry.anchor_ids` and children only on anything else; a version could have no children, so `assertValidRelation` would not need to refuse one; the first version would stop being built from the entry's own row; and [CHRONICLE_PLAN.md §1.4](CHRONICLE_PLAN.md#connections-and-revising) already moves anchor ids and targets into the version. Against: one table is one log, read with one filter and synced as one stream; and it touches the types, the Dexie schema and the entry contract, the fold, the seal and many specs. Find out whether it shortens the code, and where it fits around the document model and connections. [PRODUCT.md §2](PRODUCT.md#promises)'s promises hold either way, the version chain staying linear. Whatever is decided changes CLAUDE.md's line, ENTRY_MODEL.md, or neither.
+CLAUDE.md calls current state and state at time T, through it, core features: does that hold up? Today it builds the timeline's roots, `getAggregatedEntry` (EntryDetailView, DraftsView, useDraftSession, NewConnectionView), and `currentVersionId`, but no app caller passes `asOf`; only specs reach state at time T. What does each caller need from it, and is there a simpler shape that serves them? With it: should an entry's identity and place sit apart from its versions, as MediaWiki's page and revision tables do, rather than each revision being an `Entry` row? For: `Entry.base_version_id` and `Entry.revision_mode` mean something only on a revision, and `Entry.target_id`, `Entry.anchor_ids` and children only on anything else; a version could have no children, so `assertValidRelation` would not need to refuse one; the first version would stop being built from the entry's own row; and §1.4 already moves anchor ids and targets into the version. Against: [ENTRY_MODEL.md](ENTRY_MODEL.md#revisions-table)'s reasons for rejecting a revision table, and it touches the types, the Dexie schema and the entry contract, the fold, the seal and many specs. Find out whether it shortens the code, and where it fits around the document model and connections. [PRODUCT.md §2](PRODUCT.md#promises)'s promises hold either way, the version chain staying linear. Whatever is decided changes CLAUDE.md's line, ENTRY_MODEL.md, or neither.
 
 ### <a id="one-document-model"></a>1.3 One document model: JSON at rest, ProseMirror nodes in logic
 
@@ -51,7 +47,7 @@ Connections come first, and the rest of revising a related entry follows on the 
 Replaces [PRODUCT.md §4.6](PRODUCT.md#connections): a connection stops being its own kind of entry and becomes something any related entry can do.
 
 - **1.4.1 -** **A connection is a related entry that also points at other entries**, its targets. "Connection" stays the word for the line, not for a kind of entry.
-- <a id="three-columns"></a>**1.4.2 -** **It's written in three columns**: the entry it's about, the connection, and one target, with passages highlightable in both outer columns as in [PRODUCT.md §4.4](PRODUCT.md#writing-related). A picker in the third column chooses the target: a new one, or, when revising, one it already has.
+- **1.4.2 -** **It's written in three columns**: the entry it's about, the connection, and one target, with passages highlightable in both outer columns as in [PRODUCT.md §4.4](PRODUCT.md#writing-related). A picker in the third column chooses the target: a new one, or, when revising, one it already has.
 - **1.4.3 -** **Its highlights in the entry it's about are one set for the connection, not one per target**, and each target has its own. A different passage relating to a different target is a second connection.
 - **1.4.4 -** **Saving revises whichever of the three changed, together**: the connection, and the entry or target if something was highlighted in it, which gains a version with its text unchanged, as in [PRODUCT.md §4.4.6](PRODUCT.md#related-entry-save). A session works on one target at a time, and its draft is outstanding against all three ([PRODUCT.md §4.8.6](PRODUCT.md#one-draft-per-entry)). Revising a connection's highlights builds on revising a related entry (§1.4.14).
 - **1.4.5 -** **Switching the third column to another target** is free until something in the current one has changed. After that, switching first warns that this session's changes there will be dropped; the connection's writing and its highlights in the entry it's about stay. A target with a draft of its own open can't be picked or removed until that draft is saved or discarded, and says so.
@@ -67,10 +63,10 @@ Replaces [PRODUCT.md §4.6](PRODUCT.md#connections): a connection stops being it
 #### <a id="revising-related"></a>Revising a related entry
 
 - <a id="revise-reopens"></a>**1.4.14 -** **Revise** on a related entry reopens the two-pane experience of [PRODUCT.md §4.4](PRODUCT.md#writing-related) rather than plain editing: the parent's latest version on the left, the related entry's latest version on the right.
-- <a id="own-anchors"></a>**1.4.15 -** On the left, the related entry's own anchors behave like ones placed in the current session: return to one, switch highlight/strike, edit or remove wording, or remove the anchor. They can also be reshaped while keeping their identity and their wording: unmark part of one to shrink it, or extend it over adjacent text. New anchors can be added. Every other related entry's anchors show but can't be touched, and nothing else on the left can change, as in any related entry.
-- <a id="saves-either-side"></a>**1.4.16 -** Saving revises whichever side changed, together: the related entry, the parent's anchors, or both. It stays about its parent for good; it can't be revised into a freestanding entry.
+- <a id="own-anchors"></a>**1.4.15 -** On the left, the related entry's own anchors behave like ones placed in the current session: return to one, switch highlight/strike, edit or remove wording, or remove the anchor, each an ordinary document step on the parent, as placing one is. They can also be reshaped while keeping their identity and their wording: unmark part of one to shrink it, or extend it over adjacent text. New anchors can be added. Every other related entry's anchors show but can't be touched, and nothing else on the left can change, as in any related entry.
+- <a id="saves-either-side"></a>**1.4.16 -** Saving revises whichever side changed, together: the related entry, the parent's anchors, or both. It stays about its parent for good ([ENTRY_MODEL.md](ENTRY_MODEL.md#no-reparenting)); it can't be revised into a freestanding entry.
 - <a id="kind-follows-anchors"></a>**1.4.17 -** Annotation or update follows its current anchors, so a revision that removes its last strike and wording makes it an annotation.
-- <a id="one-way-to-remove"></a>**1.4.18 -** This is the one way to remove an anchor, since [PRODUCT.md §4.5](PRODUCT.md#revising-entry)'s lock keeps every other editor off it.
+- <a id="one-way-to-remove"></a>**1.4.18 -** This is the one way to remove an anchor, since [PRODUCT.md §4.5.4](PRODUCT.md#anchored-text-locked)'s lock keeps every other editor off it.
 - **1.4.19 -** Anchors stay exclusive ([PRODUCT.md §4.4.12](PRODUCT.md#anchors-exclusive)): a passage belongs to at most one related entry, so a lock never has two owners. Saying something different about an anchored passage means revising the related entry that holds it.
 - <a id="outstanding-against-both"></a>**1.4.20 -** Revising a related entry is a draft like any other ([PRODUCT.md §4.8](PRODUCT.md#drafts)), listed as a revision of it, and is outstanding against both it and its parent.
 - <a id="grouped-anchors"></a>**1.4.21 -** Reading a parent with several related entries offers its anchors grouped by related entry.
@@ -80,19 +76,17 @@ Replaces [PRODUCT.md §4.6](PRODUCT.md#connections): a connection stops being it
 
 ### <a id="filter-presets"></a>1.5 Mark sets replaced by filter presets
 
-A question first, as §1.2 is: whether it holds up, then doing it or dropping it.
+A question first: whether it holds up, then doing it or dropping it.
 
-- **1.5.1 -** **Store the policy, not the frames.** A writing history is one continuous chain, and marks are only ways of cutting it, which `deriveMarks` already reads from the immutable log under any policy.
-- **1.5.2 -** **Presets to pick between while scrubbing.** A writer likely settles on a few readings they like, so these would be global presets, perhaps with a per-entry choice. They are how often moments get bookmarked, and re-reading an old session under new rules, replacing a new set per retuned policy (`createMarkSet`). Open: whether the writer sees them at all.
+- **1.5.1 -** **Store the policy, not the frames.** A writing history is one continuous chain, and a preset is one way of cutting it into frames, such as how often it stops. `deriveMarks` already reads marks from the immutable log under any policy.
+- **1.5.2 -** **Picking between presets while scrubbing.** A writer likely settles on a few global presets they like, perhaps with a one-off choice for a single view; customizing them in depth comes later. Re-reading an old session under new rules is switching presets, where today each retuned policy stores a new set (`createMarkSet`). Open: whether the writer sees them at all.
 - **1.5.3 -** **Frames rebuilt in memory** when the history opens or a filter changes. A filter re-derives rather than hiding rows: merging and deletion runs move with the policy, and each frame's changes are measured from the previous mark shown. That's `buildFrames`, measured at 111 ms for 31.5k events and 696 marks ([AUTHORING.md, "A frame stores only its net change"](AUTHORING.md#net-frames)).
 - **1.5.4 -** **Gains.** The mark-set table, repository and adapter go, leaving three repositories, and a draft in progress plays through the same path (§M2.4). A frame that is never stored can keep the document `buildFrames` already reaches, so a frame's net step, the `reproduces` check and `documentsFromFrames`, which exist to make a stored frame small and provably right, go too.
 - **1.5.5 -** **Loses:** opening a long history replays it rather than reading one row. A cache of built frames keyed by entry and policy, in memory or in browser storage that may be evicted freely, could hide that without being a store anything depends on.
 
----
+### <a id="history-scrubber"></a>3 Scrubbing an entry's history
 
-## <a id="history-scrubber"></a>3. Scrubbing an entry's history
-
-A view of one entry that can be dragged back through time, showing the entry as it stood at each moment — across versions and, within a writing session, at each bookmark. It plays as a chain, one frame per bookmark: the document grows or recedes mark by mark, each frame's change highlighted, deletions struck through. It should feel like the global timeline, not a separate tool. What it plays can already be computed; the view is what's missing. If a session's history can't be replayed all the way to what was saved, the view says where it ends rather than stopping silently.
+A view of one entry that can be dragged back through time, showing the entry as it stood at each moment — across versions and, within a writing session, at each bookmark ([PRODUCT.md §4.1.5](PRODUCT.md#bookmark)). It plays as a chain, one frame per bookmark: the document grows or recedes mark by mark, each frame's change highlighted, deletions struck through. It should feel like the global timeline, not a separate tool. What it plays ([PRODUCT.md §4.10](PRODUCT.md#writing-history)) can already be computed; the view is what's missing. If a session's history can't be replayed all the way to what was saved, the view says where it ends rather than stopping silently.
 
 Paint each frame with a read-only editor view and a DecorationSet built from its `FrameChange` ranges: no injected marks, no hand-built HTML. Hold frames' documents as ProseMirror nodes, not JSON (`documentsFromFrames` returns JSON today): consecutive documents share every node that didn't change, so a session's frames cost about one document plus what changed, and scrubbing either way is an index. Scrubbing across versions gives `EntryVersion` its first real reader, so make `AggregatedEntry` the current `EntryVersion` plus identity, place in the chain and relations, rather than a `version` block that repeats its `at` and `revision_id`. Explore deriving the change signals in the replay that builds frames, rather than storing them on every edit. An edit event would keep only its steps, `at` and `is_paste`, the one signal the steps don't hold, and `contentDelta`'s walks of the whole document on each keystroke would go. Comparing documents per event would be slow over a long session, so it rests on classifying steps, which marked-text wording makes workable: an anchor change is a step whose mark type says so. Pairs with filter presets (§1.5), which replay on every open anyway.
 
@@ -108,9 +102,10 @@ A revision's diff comes from its frames: treat a whole session as one frame of t
 
 ### D2 Known gaps
 
-- **D2.1 -** **A related entry's own page doesn't show what it marked.** It says which entry it's about, but its strikes and highlights show only on that entry, so landing on it after saving ([PRODUCT.md §4.4](PRODUCT.md#writing-related)) doesn't show what was just done. Likely fix: keep some of that entry, and what was marked, in view.
+- **D2.1 -** **A related entry's own page doesn't show what it marked.** It says which entry it's about, but its strikes and highlights show only on that entry, so landing on it after saving ([PRODUCT.md §4.4.6](PRODUCT.md#related-entry-save)) doesn't show what was just done. Likely fix: keep some of that entry, and what was marked, in view.
 - **D2.2 -** Open: saying why an edit over an anchor did nothing ([PRODUCT.md §4.5.4](PRODUCT.md#anchored-text-locked)). Likely a message on hovering a locked anchor, or one shown when an edit is refused, with controls left enabled.
 - **D2.3 -** Open: hiding the anchor menu over a selection where none of its actions could do anything, as on a sealed anchor, once that message says why.
+- **D2.4 -** **Details count as work in a draft.** Whether a draft holds anything worth keeping reads only its words and anchors (`isBlankDraft`, `draftHoldsWork`), so details filled in before any words are lost: a new entry's are never saved as a draft, a draft holding only them is removed when left ([PRODUCT.md §4.8.6](PRODUCT.md#one-draft-per-entry)), and another tab replacing it offers nothing back. Likewise a revision emptied of every word is removed when left, though it differs from where it started.
 
 ### <a id="finding"></a>D3 Finding things
 
@@ -121,16 +116,16 @@ A revision's diff comes from its frames: treat a whole session as one frame of t
 
 ### <a id="timeline-views"></a>D4 Timeline and graph views
 
-- **D4.1 -** **What the timeline becomes:** visual rather than a list, likely horizontal, showing entries as cards under the writer's own filters and search ([CHRONICLE_PLAN.md §D3](CHRONICLE_PLAN.md#finding)). Today it's a plain list ([PRODUCT.md §4.2](PRODUCT.md#timeline)).
+- **D4.1 -** **What the timeline becomes:** visual rather than a list, likely horizontal, showing entries as cards under the writer's own filters and search (§D3). Today it's a plain list ([PRODUCT.md §4.2](PRODUCT.md#timeline)).
 - **D4.2 -** Ordering by when entries were added or by when things happened.
 - **D4.3 -** Choosing what the timeline contains: titled related entries as cards of their own, and revisions as their own cards (how often was this reworked?) or hidden.
 - **D4.4 -** **A graph view**, a view of its own beside the timeline: entries as nodes, connections as lines. Open: how a connection with several targets is drawn.
 
-### <a id="in-and-out"></a>D5 Getting things in and out
+### D5 Getting things in and out
 
 - **D5.1 -** Importing existing writing, in some form (§M7 has the candidates).
 - **D5.2 -** Export and backup of the whole archive in a form that outlives the app, and restoring on a new device.
-- **D5.3 -** Open: **automatic backup to a folder the writer picks** (File System Access; Chromium desktop only), so clearing the browser can't take the only copy, and a synced folder gives an off-device one without Chronicle touching a network. Incremental by nature, since entries never change. Elsewhere it falls back to a downloaded file.
+- **D5.3 -** Open: **automatic backup to a folder the writer picks** (File System Access; Chromium desktop only), so clearing the browser ([PRODUCT.md §4.9.1](PRODUCT.md#persistent-storage)) can't take the only copy, and a synced folder gives an off-device one without Chronicle touching a network. Incremental by nature, since entries never change. Elsewhere it falls back to a downloaded file.
 
 ### D6 The app itself
 
@@ -143,15 +138,17 @@ A revision's diff comes from its frames: treat a whole session as one frame of t
 
 Chronicle is built for a desktop window first. Fitting narrow screens happens later, all at once, rather than page by page as each is built, so until then a page needn't be laid out with a phone in mind. Ideas for that pass collect here:
 
-- **D7.1 -** Side-by-side columns ([PRODUCT.md §4.4](PRODUCT.md#writing-related)'s two, §1.4.2's three) show one at a time, with a way to switch between them.
+- **D7.1 -** Side-by-side columns (a related entry's two, a connection's three) show one at a time, with a way to switch between them.
 
 ### D8 Details
 
-- <a id="detail-picker"></a>**D8.1 -** **Where** and **written in** ([PRODUCT.md §4.1](PRODUCT.md#new-entry)) offer the values already used, as well as taking a new one, so one place isn't spelled two ways.
+- **D8.1 -** **Where** and **written in** ([PRODUCT.md §4.1](PRODUCT.md#new-entry)) offer the values already used, read from the data ([ENTRY_MODEL.md](ENTRY_MODEL.md#location-and-medium)), as well as taking a new one, so one place isn't spelled two ways.
 
 ### D9 SQLite WASM + OPFS
 
-The preferred long-term backend, deferred until the Dexie path has been used in anger. The composition root (`repositories/index.ts`) makes it a one-line swap. It doesn't change durability: OPFS is the same site storage as IndexedDB, evicted and cleared by the same rules, so persistent storage and backup answer data loss, not the engine.
+The preferred long-term backend, for SQL's queries (subtrees, and full-text search for §D3), rules held in the data (a trigger refusing to change an entry), and an archive that is one file, copied whole as a backup and opened by a desktop shell (§M10.5). Deferred until the Dexie path has been used in anger. It doesn't change durability: OPFS is the same site storage as IndexedDB, evicted and cleared by the same rules, so persistent storage and backup answer data loss, not the engine.
+
+Dexie also serves two tabs at once ([PRODUCT.md §4.8.7](PRODUCT.md#two-tabs)) with no setup. SQLite's own OPFS storage needs cross-origin isolation headers for that, and its header-free one serves one tab at a time; wa-sqlite's header-free one serves several, though deadlocks have been reported. Which to use is chosen with the work. [README.md, "Storage sits behind four repository interfaces"](README.md#repository-interfaces) says what the swap touches and what proves it.
 
 ---
 
@@ -163,7 +160,7 @@ The preferred long-term backend, deferred until the Dexie path has been used in 
 - **M1.2 -** Navigating by connection rather than by time.
 - **M1.3 -** Stepping from an entry to the one before or after it in time.
 - **M1.4 -** One entry's whole subtree as an activity stream: everything that ever happened to it, in order.
-- **M1.5 -** Expanding past the default two levels of depth on demand.
+- **M1.5 -** Expanding related entries past the immediate ones, on demand.
 - **M1.6 -** Pinning or color-coding the entries that matter.
 - <a id="formatted-previews"></a>**M1.7 -** **Formatted previews** on cards and the drafts list: the start of the document through generateHTML (@tiptap/core) and the editor's own schema, clipped by height. An `inert` container keeps its links and headings out of interaction and the accessibility tree (the card's aria-label names it), at the cost of find-in-page. The document CSS leaves `DocumentEditor.vue`'s scoped styles to be shared. Images are left out, or shown as thumbnails.
 
@@ -172,27 +169,27 @@ The preferred long-term backend, deferred until the Dexie path has been used in 
 - **M2.1 -** **Scrubbing backward** could fade later marks out after a slight delay rather than cutting them.
 - <a id="zoom-scrubber"></a>**M2.2 -** **Zooming in on the scrubber:** between two bookmarks, replay one keystroke at a time. More curiosity than reading tool, but the capture already supports it. Replaying forward from the earlier bookmark can keep each keystroke's inverse as it goes, so stepping back is as cheap as stepping forward.
 - **M2.3 -** Turning capture off.
-- <a id="draft-history-view"></a>**M2.4 -** **The history view on a draft in progress:** §3's scrubber in a collapsible section of the composer, playing the session's live log, for the writer curious how writing history is made. Marks are derived from the log, so it can stop at them before anything is saved. Bookmark this moment would move into its header, visible even while it's collapsed. Beyond §3 it needs a live feed of the log and a replay that keeps up with typing.
+- <a id="draft-history-view"></a>**M2.4 -** **The history view on a draft in progress:** §3's scrubber in a collapsible section of the composer, playing the session's live log, for the writer curious how writing history is made. Marks are derived from the log, so it can stop at them before anything is saved. Bookmark this moment would move into its header, visible even while it's collapsed. Beyond the scrubber, it needs a live feed of the log and a replay that keeps up with typing.
 - **M2.5 -** **Sittings:** a draft picked up again later records that it was, so the history view can show how many sittings a piece took. Without it, a return is only a long pause, indistinguishable from a tab left open.
 - **M2.6 -** **`documentsAt` and `buildFrames` taking a base and events rather than a `ReplayLog`**, now that a trace doesn't carry its base: the interface goes, and so does building one just to call them (`markSetsStore.ts`). Most of the cost is the replay and markFrames specs' `record` helpers, which return one, so do it when those specs are next simplified.
 
 ### M3 Drafts
 
-- **M3.1 -** **Archiving a draft instead of discarding it**, which frees its entry for another draft ([PRODUCT.md §4.8](PRODUCT.md#drafts)'s one-per-entry block) without losing what was written, keeping promises [PRODUCT.md §2.2](PRODUCT.md#nothing-lost) and [§2.5](PRODUCT.md#deliberate-history), since an archived draft still never reaches the timeline. It keeps its text and authoring trace as-is. Restoring is best-effort: a related entry's own text always comes back, but anchors whose parent has since changed are dropped for the writer to place again. Archived drafts can still be deleted for good, so old ones don't pile up.
-- **M3.2 -** **A revision edited back to where it started** is released when left, and its typing goes with it, since saving it would add a version identical to the last. Archiving could keep it instead, as a session with a history and no result. Or it could be saved, writing history and all: one check, whether the draft recorded an event or changed a field beside the document, would decide both Save and whether a draft left unsaved is kept, replacing `sameVersion` (whose hand-kept field list §1.4.13 extends) and `sameDocument`.
-- **M3.3 -** **A draft that can't be reopened** can only be read ([PRODUCT.md §4.8](PRODUCT.md#drafts)), and until it's discarded it still blocks its entry. Once archiving exists, it could be archived automatically, freeing the entry, and never restored to editing. Or, if its entry hasn't moved past the version it started from and its trace still reads as a sensible sequence, the writer could carry its history onto a fresh draft under a start time they estimate, knowing the history's timing is a guess.
+- **M3.1 -** **Archiving a draft instead of discarding it**, which frees its entry for another draft ([PRODUCT.md §4.8.6](PRODUCT.md#one-draft-per-entry)) without losing what was written; an archived draft still never reaches the timeline, so the promises hold. It keeps its text and authoring trace as-is. Restoring is best-effort: a related entry's own text always comes back, but anchors whose parent has since changed are dropped for the writer to place again. Archived drafts can still be deleted for good, so old ones don't pile up.
+- **M3.2 -** **Keeping a draft that ends where it started**, which is removed when left ([PRODUCT.md §4.8.6](PRODUCT.md#one-draft-per-entry)), since saving it would add a version identical to the last. Archiving could keep it, as a session with a history and no result. Or it could be saved, writing history and all: one check, whether the draft recorded an event or changed a field beside the document, would decide both Save and whether a draft left unsaved is kept, replacing `sameVersion` (whose hand-kept field list §1.4.13 extends) and `sameDocument`.
+- **M3.3 -** **A draft that can't be reopened** can only be read ([PRODUCT.md §4.8.5](PRODUCT.md#draft-cant-reopen)), and until it's discarded it still blocks its entry. Once archiving exists, it could be archived automatically, freeing the entry, and never restored to editing. Or, if its entry hasn't moved past the version it started from and its trace still reads as a sensible sequence, the writer could carry its history onto a fresh draft under a start time they estimate, knowing the history's timing is a guess.
 - **M3.4 -** **More kinds of damage, each named.** A start time that won't parse is the only damage a draft is shown read-only for. Others may join it as they're found, each one specific, rather than any failure to reopen counting as damage: a draft a bug failed to open would then offer only Discard, though nothing in it was wrong.
 - **M3.5 -** **Rebasing a stale draft** instead of refusing its save: map its steps through the intervening revision's, as ProseMirror's collab rebase does. Its trace would then start from an older version than its revision replaces, so it would have to name that version itself.
 - **M3.6 -** **A schema version on drafts and traces**, once real data must survive a schema change, so a resume or a replay knows its steps are old rather than failing on them.
 
-### <a id="unmistakable-anchors"></a>M4 Making anchor ops unmistakable
+### M4 Making anchor ops unmistakable
 
-Ordinary formatting, strikethrough and underline included, can look like what an anchor op renders, so an anchor op has to be distinct through its own presentation. Today that rests on underline-plus-color wording; wording raised above the line over a caret, as a proofreader marks it, would be stronger, once long wording no longer overlaps the text after it.
+Ordinary formatting, strikethrough and underline included ([PRODUCT.md §4.1.6](PRODUCT.md#strike-is-formatting)), can look like what an anchor op renders, so an anchor op has to be distinct through its own presentation. Today that rests on underline-plus-color wording; raised wording, below, would be stronger.
 
-- **M4.1 -** Ordinary highlighting, belonging to no related entry, would collide with the comment anchor's yellow.
+- **M4.1 -** Ordinary highlighting, belonging to no related entry, would collide with a highlight's yellow.
 - **M4.2 -** Arbitrary text color, if ever added, would weaken the underline-plus-color signal.
-- <a id="color-schemes"></a>**M4.3 -** Anchor color schemes as a display setting: by op kind (today), auto-assigned per related entry, user-defined palettes, or by tag once tags exist.
-- **M4.4 -** Inline vs. raised wording per anchor op, not one mode for everything. A strike with replacement wording reads naturally inline; added wording that doesn't flow with the original reads better raised above the line. The writer could set it per op. Raised wording would show inline while the cursor is in it, since typing into text positioned out of flow is unreliable.
+- **M4.3 -** Anchor color schemes as a display setting, possible since color is never stored ([ENTRY_MODEL.md](ENTRY_MODEL.md#color)): by op kind (today), auto-assigned per related entry, user-defined palettes, or by tag once tags exist.
+- <a id="raised-wording"></a>**M4.4 -** **Raised wording**, above the line over a caret as a proofreader marks it, once long wording no longer overlaps the text after it. Per anchor op, not one mode for everything: a strike with replacement wording reads naturally inline, and added wording that doesn't flow with the original reads better raised, so the writer could set it per op. Raised wording would show inline while the cursor is in it, since typing into text positioned out of flow is unreliable.
 - <a id="numbered-anchors"></a>**M4.5 -** Numbering anchor ops so a passage and its explanation are obviously paired: per related entry, in document order, which under [PRODUCT.md §4.5.4](PRODUCT.md#anchored-text-locked)'s lock changes only while that entry is being revised.
 - **M4.6 -** Hovering an anchor shows which related entry it belongs to; a preview of it sitting near its passage.
 - **M4.7 -** An overall "current state" presentation of an entry with all its related entries' anchors shown together.
@@ -221,13 +218,13 @@ The anchor menu ([PRODUCT.md §4.4](PRODUCT.md#writing-related)) is contextual s
 - **M8.2 -** A distraction-free mode; templates or prompts for recurring kinds of entry; keyboard-first navigation throughout; checklists.
 - **M8.3 -** Smart links with previews for common sources — above all, scripture references showing the full verse on hover (needs a network or a local cache; configurable?).
 - **M8.4 -** **IME typing inside the session's own passage.** An input method's composition (Japanese, say, or an Android keyboard composing a word) is written by the browser at the caret and never reaches handleTextInput, so it isn't sent to the end of the wording: its first character stays in the passage, splitting it. Android keyboards compose ordinary words, so it may reach everyday typing there; unchecked. Fixes: move the caret to the wording's end on `compositionstart` (small, but browsers differ on honoring a selection change then), or move the composed run after `compositionend` (a second typing path). Refusing it in the guard leaves stray characters, as deferring the marker would. Neither runner drives a real IME, so either is checked by hand.
-- **M8.5 -** **AI help built in, to some degree,** with prompts started in Chronicle, and the prompts used, their timing, and perhaps their writing kept in the writing history, perhaps with the whole AI session archived beside the entry for reference. Writers will use AI anyway and paste what it wrote; built in, how a piece was helped becomes part of how it came to be. [PRODUCT.md §2.5](PRODUCT.md#deliberate-history) still holds: nothing it writes reaches history until the writer saves it. Open, among much else: unless the model runs on the device, writing leaves it, against [PRODUCT.md §2](PRODUCT.md#promises)'s first promise, so it would be opt-in.
+- **M8.5 -** **AI help built in, to some degree,** with prompts started in Chronicle, and the prompts used, their timing, and perhaps their writing kept in the writing history, perhaps with the whole AI session archived beside the entry for reference. Writers will use AI anyway and paste what it wrote; built in, how a piece was helped becomes part of how it came to be. [PRODUCT.md §2.5](PRODUCT.md#deliberate-history) still holds: nothing it writes reaches history until the writer saves it. Open, among much else: unless the model runs on the device, writing leaves it, against the promise that it never does, so it would be opt-in.
 
 ### M9 The app itself
 
 - **M9.1 -** Onboarding for a new, empty archive.
-- **M9.2 -** Choosing which page the app opens on, rather than always New entry ([PRODUCT.md §4.1](PRODUCT.md#new-entry)).
-- **M9.3 -** An honest account in the interface that nothing is ever deleted, so the promise is discoverable.
+- **M9.2 -** **A setting for the page the app opens on**, so the writer chooses where they land rather than always on New entry.
+- **M9.3 -** An honest account in the interface that nothing is ever deleted, so that promise is discoverable.
 - **M9.4 -** **An anchor index per top-level block**, only if a profile shows `anchorIndex`'s walk per edit matters: an edit leaves the other blocks' indexes shared, so a rebuild reads only the changed paragraph.
 
 ### M10 Bigger, later, maybe
@@ -235,8 +232,8 @@ The anchor menu ([PRODUCT.md §4.4](PRODUCT.md#writing-related)) is contextual s
 - **M10.1 -** Audio and video entries.
 - **M10.2 -** Ambient context (place, weather), probably from a third party rather than stored automatically.
 - **M10.3 -** Encryption of the local archive.
-- **M10.4 -** Syncing across devices, which changes several promises above and needs its own thinking.
-- **M10.5 -** A desktop application shell (Tauri, say), holding the SQLite database as an ordinary file, beside the PWA rather than replacing it.
+- **M10.4 -** Syncing across devices, opt-in. Directly between the writer's own devices, it may keep the spirit of the promise that writing never leaves the device; through a server, it wouldn't.
+- <a id="desktop-shell"></a>**M10.5 -** A desktop application shell (Tauri, say), holding the SQLite database as an ordinary file, beside the PWA rather than replacing it.
 
 ### M11 Testing
 

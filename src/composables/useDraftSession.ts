@@ -295,8 +295,8 @@ export function useDraftSession() {
 
   /**
    * Closes the session because whatever opened it is going away, keeping whatever already reached
-   * disk — `draftsStore.abandonDraft` flushes what is pending and only drops a session nothing was
-   * ever typed into. The counterpart to `discard()`, which is someone asking for the work to go.
+   * disk — `draftsStore.abandonDraft` flushes what is pending and only drops a draft holding no
+   * work (`draftHoldsWork`). The counterpart to `discard()`, which is someone asking for the work to go.
    */
   async function abandon(): Promise<void> {
     const id = sessionId.value

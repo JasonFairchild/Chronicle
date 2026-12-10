@@ -8,7 +8,7 @@ It uses Mermaid's ELK layout, which VS Code's built-in preview supports; a rende
 
 - <a id="write-path"></a>**Write** — a session lives in `draftsStore.ts` as a snapshot plus one `TraceRecorder` per document, flushed to two tables as it goes. Sealing turns it into entries in one transaction that also deletes the draft, and the screen then opens the saved entry's page. [AUTHORING.md, "Drafts"](./AUTHORING.md#drafts).
 - **Stored** — `entries` is never rewritten; `drafts` and `draftEvents` are working space, and `ChronicleDatabase.markSets` a deletable cache. Media blobs sit in OPFS. The panel dotted to `entries` is one entry's rows: [ENTRY_MODEL.md](./ENTRY_MODEL.md).
-- **Read** — nothing is stored in its viewed form. An entry is folded from its rows on every read, and mark sets are built from its trace the first time its history is opened.
+- **Read** — nothing is stored in its viewed form. An entry is folded from its rows on every read, and a mark set from its trace the first time it's asked for.
 
 ```mermaid
 ---
@@ -55,7 +55,7 @@ flowchart TB
     AGG["<b>AggregatedEntry</b><br/>current version i of n<br/>related_entries · connections"]
     DM["<b>deriveMarks</b>(events, policy)<br/>AuthoringMark[]"]
     BF["<b>buildFrames</b>(log, marks)<br/>replay.ts · ChangeSet"]
-    MSS["<b>markSetsStore</b><br/>Default set built on first open"]
+    MSS["<b>markSetsStore</b><br/>Default set built on first request"]
     SCRUB["<b>Scrubbable history view</b><br/>documentsFromFrames · planned"]
 
     subgraph SCREENS["screens · each composer is an EntryComposer"]

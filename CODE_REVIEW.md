@@ -4,18 +4,18 @@ Status: paused; CHRONICLE_PLAN.md says when it resumes. Next here, the pass over
 
 ## Context
 
-CHRONICLE_PLAN.md priority 1: understand and own the existing code, refactoring and simplifying as chances turn up. The later priorities don't wait on it: review and planned work interleave, and code a priority changes before its unit comes up is reviewed in its new shape. This file is deleted when the review is done, once anything that outlasts it has moved into the docs.
+CHRONICLE_PLAN.md priority 1: understand and own the existing code, refactoring and simplifying as chances turn up. Where a planned priority changes a unit's code, land it first and review the code in its new shape. This file is deleted when the review is done, once anything that outlasts it has moved into the docs.
 
 ## Decisions
 
 - **Outside in: screens, then composables, stores, model, repositories.** A caller shows what the code beneath it has to offer. A simplification found at a screen narrows an inner API before that API is reviewed, so the inner layer gets reviewed in its slimmed form. Rejected: following NewEntryView all the way down to Dexie first. That reaches the deepest layers before most of their callers have been read, so inner refactors get redone as other callers turn up.
 - **Two tracks.** Track A is the entry and draft path through every layer; Track B is the editor. Track A comes first because it holds NewEntryView, the path every entry takes. Rejected: one pass with all screens first, which mixes the editor's internals into the entry path.
-- **A shared file is reviewed with the first screen that uses it.** EntryComposer and DraftElsewhereNotice go with NewEntryView, and later screens review only their wiring of them. Its own spec proves it (TESTING.md), so theirs prove only that wiring.
+- **A shared file is reviewed with the first screen that uses it**, as EntryComposer and DraftElsewhereNotice are with NewEntryView; later units review only each screen's wiring of it ([TESTING.md §3.3](TESTING.md#consumers-prove-wiring)).
 - **Connections: read, don't polish.** NewConnectionView and its specs are skipped, since folding connections into related entries ([CHRONICLE_PLAN.md §1.4.13](CHRONICLE_PLAN.md#connections-folded)) removes them. Connection-specific code elsewhere in Track A (`Entry.target_id`, the connection relation type, new_connection) is read for understanding only, because the fold replaces it. A bug found there still gets fixed.
 - **Anchors are reviewed in full**: wording as marked text, and the lock of [PRODUCT.md §4.5.4](PRODUCT.md#anchored-text-locked).
-- **Read the Browser Mode spec closely, and its Cypress mirror against it.** The pairs cover the same cases on purpose (TESTING.md), so the mirror is checked for drift (a case or assertion one has and the other lacks) rather than re-read from scratch. Shared test setup is reviewed in the first unit that runs it.
+- **Read the Browser Mode spec closely, and its Cypress mirror against it.** The pairs cover the same cases on purpose ([TESTING.md §3.6](TESTING.md#mirror-specs)), so the mirror is checked for drift (a case or assertion one has and the other lacks) rather than re-read from scratch. Shared test setup is reviewed in the first unit that runs it.
 - **An improvement lands when it's ready, whatever layer it's in.** Pure simplification or reduction usually lands at once, even in a file no unit has reached yet. **Carried inward** holds what's better left: a change that needs the inner file understood first, or one that would swell the change it was found in.
-- **What a unit produces.** Each refactor or fix is its own commit, green alone. A unit with nothing to change only moves Status on. Behavior questions, and engineering bigger than a review fix, go to CHRONICLE_PLAN.md.
+- **What a unit produces.** Each refactor or fix is its own commit, green alone. A unit with nothing to change only moves Status on. Behavior questions go to CHRONICLE_PLAN.md; engineering bigger than a review fix goes under "Toward later plans", below, until it becomes a plan.
 - **`utils/format.ts`:** each function goes with the first unit that calls it. Whatever is left closes Track A.
 
 ## Units
@@ -44,16 +44,14 @@ Consider one pass over every spec against TESTING.md's data rules, before going 
 1. **DocumentEditor.** `DocumentEditor.vue`, `EditorToolbar.vue`, `AnchorMenu.vue`, `useRovingTabindex.ts`. Likely more than one sitting. Shared setup: `anchorFixtures.ts`, `selectTextRange.ts`. Specs: the `DocumentEditor.vue` pair, and the `EditorToolbar.vue` and `AnchorMenu.vue` pairs.
 2. **Schema and anchor commands.** `anchorCommands.ts`, `anchorIndex.ts`, `anchorGuard.ts`, `extensions.ts`, `changeSignals.ts`. Specs: `anchorIndex.test.ts`, `anchorGuard.test.ts`, `changeSignals.test.ts`; DocumentEditor's cover the rest. [CHRONICLE_PLAN.md §1.3](CHRONICLE_PLAN.md#one-document-model) moves the schema out of `extensions.ts`.
 3. **The document and anchors.** `entryDocument.ts`, `anchors.ts`. Specs: `entryDocument.test.ts`, `anchors.test.ts`. The document model moves most of both onto nodes.
-4. **The trace's read side.** `marks.ts`, `replay.ts`, `markFrames.ts`, `markSetsStore.ts`, `types/markSet.ts`, `documentDiff.ts`, with `traceRecorder.ts` for context. No screen uses these yet; they serve the history view ([CHRONICLE_PLAN.md §3](CHRONICLE_PLAN.md#history-scrubber)), and `documentDiff.ts` waits on a revision's diff (CHRONICLE_PLAN.md). Specs: `marks.test.ts`, `replay.test.ts`, `markFrames.test.ts`, `markSetsStore.test.ts`, `documentDiff.test.ts`.
+4. **The trace's read side.** `marks.ts`, `replay.ts`, `markFrames.ts`, `markSetsStore.ts`, `types/markSet.ts`, `documentDiff.ts`, with `traceRecorder.ts` for context. No screen uses these yet; they serve the history view ([CHRONICLE_PLAN.md §3](CHRONICLE_PLAN.md#history-scrubber)), and `documentDiff.ts` waits on a revision's diff ([CHRONICLE_PLAN.md §D1](CHRONICLE_PLAN.md#history-diff)). Specs: `marks.test.ts`, `replay.test.ts`, `markFrames.test.ts`, `markSetsStore.test.ts`, `documentDiff.test.ts`.
 
 ### Last: condense comments across the repo
 
 Once both tracks are done, one pass over every source file, cutting length first (CLAUDE.md's comment rules).
 
 - Heaviest at planning: `utils/format.ts` 39%, `anchorCommands.ts` 35%, `useDraftSession` 30%, `entriesStore.ts` 24%.
-- Known repeat: "a property of the editor, not a rule the UI is trusted to follow" appears three times; ENTRY_MODEL.md says it once.
-- Compare each file's comments against the docs in CLAUDE.md's table. Behavior and model rules live in the docs, and a comment doesn't restate them; anything a comment holds that belongs in a doc moves there.
-- Cite a doc once per file, at its header, when several comments lean on it. Cite a section beside the code only for one specific behavior a reader there needs.
+- Compare each file's comments against the docs in CLAUDE.md's table: a fact both state keeps one home, where the write-docs skill's rule 1 puts it.
 - Report comment lines per file, before and after, counting `//`, `/* */` and `<!-- -->` lines.
 - Verify: typecheck, lint.
 

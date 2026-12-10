@@ -3,6 +3,7 @@
     "GIT_PAGER": "cat",
     "PAGER": "cat"
   },
+  "plansDirectory": "docs/spikes/plans",
   "hooks": {
     "PreToolUse": [
       {

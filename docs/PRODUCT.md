@@ -1,6 +1,6 @@
 # Chronicle — Product Behavior
 
-What Chronicle does today, as the writer sees it: the answer to "what should happen when I do this?", and what a specification test states, in the app's own terms and code names wherever they're shortest. How each behavior is held, and why, is [ENTRY_MODEL.md](./ENTRY_MODEL.md)'s and [AUTHORING.md](./AUTHORING.md)'s; what's decided or imagined but not built, and the order work happens in, is [CHRONICLE_PLAN.md](./CHRONICLE_PLAN.md).
+What Chronicle does today, as the writer sees it: the answer to "what should happen when I do this?", and what a specification test states, in the app's own terms and code names wherever they're shortest. How each behavior is held, and why, is [ENTRY_MODEL.md](ENTRY_MODEL.md)'s and [AUTHORING.md](AUTHORING.md)'s; what's decided or imagined but not built, and the order work happens in, is [CHRONICLE_PLAN.md](CHRONICLE_PLAN.md).
 
 ---
 

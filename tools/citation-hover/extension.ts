@@ -182,7 +182,8 @@ function linksOpened(root: string, doc: string, text: string, lookups: Lookups):
   return cited.replace(/`[^`\n]*`|\]\(([^)\s]+)\)/g, (match, href?: string) => {
     if (!href || /^[a-z][\w+.-]*:/i.test(href)) return match
     const [path, id] = href.split('#')
-    const file = path ? posix.join(posix.dirname(doc), path) : doc
+    const from = path.startsWith('/') ? '.' : posix.dirname(doc)
+    const file = path ? posix.join(from, path) : doc
     return `](${fileUri(root, file, id ? lookups.lineOf(file, id) : undefined).toString()})`
   })
 }

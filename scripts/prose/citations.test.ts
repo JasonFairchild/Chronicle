@@ -70,12 +70,27 @@ describe('citedText', () => {
     )
   })
 
-  it('finds a doc moved into docs/ by its bare name', () => {
-    expect(citedText(repo({ 'docs/GUIDE.md': guide }), 'GUIDE.md#coverage')).toEqual({
-      doc: 'docs/GUIDE.md',
-      line: 9,
-      text: '## <a id="coverage"></a>Coverage\n\nFinds gaps.',
-    })
+  it.each(['docs/GUIDE.md', 'docs/plans/GUIDE.md'])(
+    'finds a doc moved into %s by its bare name',
+    (path) => {
+      expect(citedText(repo({ [path]: guide }), 'GUIDE.md#coverage')).toEqual({
+        doc: path,
+        line: 9,
+        text: '## <a id="coverage"></a>Coverage\n\nFinds gaps.',
+      })
+    },
+  )
+
+  it("finds docs/CLAUDE.md past the root's stub importing it", () => {
+    const files = repo({ 'docs/CLAUDE.md': guide, 'CLAUDE.md': '@docs/CLAUDE.md' })
+
+    expect(citedText(files, 'CLAUDE.md#coverage')?.doc).toBe('docs/CLAUDE.md')
+  })
+
+  it('finds the doc, not a copy a hover opened in an ignored folder under docs/', () => {
+    const files = repo({ 'docs/GUIDE.md': guide, 'docs/spikes/old/GUIDE.md': '# Stale copy' })
+
+    expect(citedText(files, 'GUIDE.md#coverage')?.doc).toBe('docs/GUIDE.md')
   })
 
   it('returns nothing for a citation that lands nowhere', () => {

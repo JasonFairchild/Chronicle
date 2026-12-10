@@ -21,12 +21,16 @@ describe('rmGuard', () => {
   })
 
   it.each([
-    ['relative to the project', 'rm -f spikes/citations/e2e-diag.log', project],
-    ['by Git Bash path', 'rm -f /c/work/chronicle/spikes/e2e.log', project],
-    ['relative to a folder inside it', 'rm -r .userdata', 'C:\\work\\chronicle\\spikes\\hover'],
-    ['by glob', 'rm spikes/*.log', project],
-    ['past --', 'rm -f -- -odd.log', 'C:\\work\\chronicle\\spikes\\hover'],
-  ])('refuses removing from spikes/ %s, which the user clears', (_, command, cwd) => {
+    ['relative to the project', 'rm -f docs/spikes/citations/e2e-diag.log', project],
+    ['by Git Bash path', 'rm -f /c/work/chronicle/docs/spikes/e2e.log', project],
+    [
+      'relative to a folder inside it',
+      'rm -r .userdata',
+      'C:\\work\\chronicle\\docs\\spikes\\hover',
+    ],
+    ['by glob', 'rm docs/spikes/*.log', project],
+    ['past --', 'rm -f -- -odd.log', 'C:\\work\\chronicle\\docs\\spikes\\hover'],
+  ])('refuses removing from docs/spikes/ %s, which the user clears', (_, command, cwd) => {
     expect(rmGuard(command, cwd, project)).toBe('spikes')
   })
 
@@ -44,7 +48,7 @@ describe('rmGuard', () => {
 
   it.each([
     ['rm on its own', 'rm notes.txt'],
-    ['rm leaving spikes/ by ..', 'rm spikes/../src/main.ts'],
+    ['rm leaving docs/spikes/ by ..', 'rm docs/spikes/../../src/main.ts'],
     ['rm with its output redirected', 'rm -f notes.txt 2>&1 >/dev/null'],
     ['rm in a quoted argument', 'echo "log cleared; rm no longer needed" && ls'],
     ['rm in a heredoc body', "cat > e2e.js <<'EOF'\nrm -f notes.txt\nEOF\nnode e2e.js"],

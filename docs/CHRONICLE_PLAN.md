@@ -11,12 +11,12 @@ What comes next, and every idea for Chronicle not yet built, in whatever terms m
 In order. Each priority names its work in a sentence or two, with why it comes where it does, and cites its section, numbered as it's listed here. One with nothing to add, or with a plan of its own, has no section, and its number stays free. Reorder here as priorities shift, renumbering the sections to match.
 
 1. **Review:** working to understand and own existing code. The longest priority by far, and the rest don't wait on it: review and planned work interleave. In order:
-   1. [HISTORY_REVIEW.md](./HISTORY_REVIEW.md): checks and doc changes grown out of a review of past sessions.
-   2. **Question `reconstructEntryState`, and whether a revision is an entry** (§1.2), before [CODE_REVIEW.md](./CODE_REVIEW.md)'s unit 8 reviews it as code.
+   1. [HISTORY_REVIEW.md](/docs/plans/HISTORY_REVIEW.md): checks and doc changes grown out of a review of past sessions.
+   2. **Question `reconstructEntryState`, and whether a revision is an entry** (§1.2), before [CODE_REVIEW.md](/docs/plans/CODE_REVIEW.md)'s unit 8 reviews it as code.
    3. **One document model** (§1.3). Ahead of connections because it, revising a related entry and the history view all read documents and anchors, and are then written once, on nodes.
    4. **Connections, then revising a related entry** (§1.4), which rewrites code the review would otherwise read twice.
-   5. **Question mark sets: filter presets in their place** (§1.5), before [CODE_REVIEW.md](./CODE_REVIEW.md) reads the mark-set repository and store it would delete.
-   6. [CODE_REVIEW.md](./CODE_REVIEW.md) resumes, in the order it sets.
+   5. **Question mark sets: filter presets in their place** (§1.5), before [CODE_REVIEW.md](/docs/plans/CODE_REVIEW.md) reads the mark-set repository and store it would delete.
+   6. [CODE_REVIEW.md](/docs/plans/CODE_REVIEW.md) resumes, in the order it sets.
 2. **Seed data carrying a real authoring trace**, so the history view has long, replayable sessions to be designed against.
 3. **The scrubbable history view** (§3).
 
@@ -148,7 +148,7 @@ Chronicle is built for a desktop window first. Fitting narrow screens happens la
 
 The preferred long-term backend, for SQL's queries (subtrees, and full-text search for §D3), rules held in the data (a trigger refusing to change an entry), and an archive that is one file, copied whole as a backup and opened by a desktop shell (§M10.5). Deferred until the Dexie path has been used in anger. It doesn't change durability: OPFS is the same site storage as IndexedDB, evicted and cleared by the same rules, so persistent storage and backup answer data loss, not the engine.
 
-Dexie also serves two tabs at once ([PRODUCT.md §4.8.7](PRODUCT.md#two-tabs)) with no setup. SQLite's own OPFS storage needs cross-origin isolation headers for that, and its header-free one serves one tab at a time; wa-sqlite's header-free one serves several, though deadlocks have been reported. Which to use is chosen with the work. [README.md, "Storage sits behind four repository interfaces"](README.md#repository-interfaces) says what the swap touches and what proves it.
+Dexie also serves two tabs at once ([PRODUCT.md §4.8.7](PRODUCT.md#two-tabs)) with no setup. SQLite's own OPFS storage needs cross-origin isolation headers for that, and its header-free one serves one tab at a time; wa-sqlite's header-free one serves several, though deadlocks have been reported. Which to use is chosen with the work. [README.md, "Storage sits behind four repository interfaces"](/README.md#repository-interfaces) says what the swap touches and what proves it.
 
 ---
 

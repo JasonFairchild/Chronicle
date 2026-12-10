@@ -14,7 +14,7 @@ const unrouted =
 const reasons = {
   temp: 'Leave it: temp folders and the scratchpad clean themselves.' + unrouted,
   spikes:
-    'Leave it: the user clears spikes/ themselves. If a stale output would mislead the next run, have the program that writes it overwrite it.' +
+    'Leave it: the user clears docs/spikes/ themselves. If a stale output would mislead the next run, have the program that writes it overwrite it.' +
     unrouted,
   compound:
     'An rm prompts the user, who then has to judge the whole command. Drop it if it is cleanup; if the deletion is needed, run it as a command of its own.',

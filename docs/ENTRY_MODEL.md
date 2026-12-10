@@ -1,6 +1,6 @@
 # Chronicle Entry Model
 
-How entries are shaped, how they relate, and how they change over time. How a writing session is captured, and the draft it lives in until it's saved, is [AUTHORING.md](./AUTHORING.md).
+How entries are shaped, how they relate, and how they change over time. How a writing session is captured, and the draft it lives in until it's saved, is [AUTHORING.md](AUTHORING.md).
 
 A related entry is not a note stapled to a parent. It is a set of **operations on specific places in the parent**, grouped under one explanation. That idea drives most of what follows.
 
@@ -14,11 +14,11 @@ A related entry is not a note stapled to a parent. It is a set of **operations o
 
 ## <a id="related-entries"></a>Related entries and anchors
 
-A related entry doesn't store where it points; the parent's own document does, since a position is a fact about the parent, and the entry names only its anchors' ids ([`Entry.anchor_ids`](src/types/entry.ts)). A span op (comment, strike) is an anchor **mark** on the parent's text. Wording an op proposes (inserted wording, including a strike's replacement) is text in the parent's document carrying a wording **mark**, right after its passage. Wording with no passage is a bare insertion, placed by where its text sits.
+A related entry doesn't store where it points; the parent's own document does, since a position is a fact about the parent, and the entry names only its anchors' ids ([`Entry.anchor_ids`](/src/types/entry.ts)). A span op (comment, strike) is an anchor **mark** on the parent's text. Wording an op proposes (inserted wording, including a strike's replacement) is text in the parent's document carrying a wording **mark**, right after its passage. Wording with no passage is a bare insertion, placed by where its text sits.
 
-A shared `anchor_id` _is_ the pairing of wording with its passage — a strike plus its replacement, a highlight plus wording about it — declared, not inferred from proximity. [`markTyped`](src/editor/anchorCommands.ts) gives typed text the id of the session's own anchor beside it, and [`markAnchor`](src/editor/anchorCommands.ts) keeps anchors from overlapping, which the marks themselves allow ([`extensions.ts`](src/editor/extensions.ts) says why).
+A shared `anchor_id` _is_ the pairing of wording with its passage — a strike plus its replacement, a highlight plus wording about it — declared, not inferred from proximity. [`markTyped`](/src/editor/anchorCommands.ts) gives typed text the id of the session's own anchor beside it, and [`markAnchor`](/src/editor/anchorCommands.ts) keeps anchors from overlapping, which the marks themselves allow ([`extensions.ts`](/src/editor/extensions.ts) says why).
 
-**Where an anchor is, in the editor.** The guard, the decorations and the commands all read [`anchorIndex`](src/editor/anchorIndex.ts), so they share one definition of where an anchor is.
+**Where an anchor is, in the editor.** The guard, the decorations and the commands all read [`anchorIndex`](/src/editor/anchorIndex.ts), so they share one definition of where an anchor is.
 
 There is no replace op. "I would have written this differently" is a strike plus wording sharing its id; a replace op would imply hiding the parent's text, which nothing does.
 
@@ -26,7 +26,7 @@ There is no replace op. "I would have written this differently" is a strike plus
 
 ## <a id="anchor-resolution"></a>Anchor resolution
 
-[`reconstructEntryState`](src/domain/reconstructEntryState.ts) looks up each of a related entry's `anchor_ids` in the document of the parent's version being viewed, and the document says what it covers. None is missing: the lock below keeps every sealed anchor in its parent's document, and a related entry is sealed in one write with the version that placed its anchors, so any version shown beside a related entry carries every anchor it names. The fold skips one that doesn't, a backstop for a row written outside the app. There is no fallback ladder, because there is no position to drift.
+[`reconstructEntryState`](/src/domain/reconstructEntryState.ts) looks up each of a related entry's `anchor_ids` in the document of the parent's version being viewed, and the document says what it covers. None is missing: the lock below keeps every sealed anchor in its parent's document, and a related entry is sealed in one write with the version that placed its anchors, so any version shown beside a related entry carries every anchor it names. The fold skips one that doesn't, a backstop for a row written outside the app. There is no fallback ladder, because there is no position to drift.
 
 Live editing needs no resolution: anchors are marks in the document being edited, so a revision renders them natively. Resolution is for a reader reconstructing what a related entry points at.
 
@@ -34,13 +34,13 @@ Live editing needs no resolution: anchors are marks in the document being edited
 
 Revising an entry's own text and creating a related entry are modes that never mix in one sitting. Text mode is ordinary editing and cannot add anchors. Anchor mode (`DocumentEditor.vue`'s anchor-mode prop) allows only select-then-comment/strike and proposing wording at the caret.
 
-That makes "no related entry is destructive" hold by construction. A guard ([`allowsEdit`](src/editor/anchorGuard.ts)) runs as a filterTransaction in every editor, against a snapshot of the sealed anchors taken as the editor opens ([`sealAnchors`](src/editor/anchorGuard.ts)). A change is refused unless each is still there exactly, so anchored text is locked in every editor ([PRODUCT.md §4.5.4](PRODUCT.md#anchored-text-locked)). In anchor mode it also refuses everything but typed bare text and deleting the session's own wording, letting anchor commands and undo through; a marker (`markTyped`) then gives typed text its wording mark. The guard judges what a change did, never the caret or selection: Backspace just after a passage deletes inside it, and drop, paste, undo and IME change text away from the selection. Paste and drop strip anchor marks in every editor, since the guard itself doesn't refuse a new anchor.
+That makes "no related entry is destructive" hold by construction. A guard ([`allowsEdit`](/src/editor/anchorGuard.ts)) runs as a filterTransaction in every editor, against a snapshot of the sealed anchors taken as the editor opens ([`sealAnchors`](/src/editor/anchorGuard.ts)). A change is refused unless each is still there exactly, so anchored text is locked in every editor ([PRODUCT.md §4.5.4](PRODUCT.md#anchored-text-locked)). In anchor mode it also refuses everything but typed bare text and deleting the session's own wording, letting anchor commands and undo through; a marker (`markTyped`) then gives typed text its wording mark. The guard judges what a change did, never the caret or selection: Backspace just after a passage deletes inside it, and drop, paste, undo and IME change text away from the selection. Paste and drop strip anchor marks in every editor, since the guard itself doesn't refuse a new anchor.
 
 In anchor mode the snapshot is of the session's base; a wrong base would unlock an earlier related entry's anchors, and the seal would write their removal into the parent's next version.
 
-An anchor-mode session seals in one all-or-nothing write ([`EntryRepository.createMany`](src/repositories/entryRepository.ts)). The parent revision it writes is an ordinary revision, told apart only by `Entry.revision_mode`.
+An anchor-mode session seals in one all-or-nothing write ([`EntryRepository.createMany`](/src/repositories/entryRepository.ts)). The parent revision it writes is an ordinary revision, told apart only by `Entry.revision_mode`.
 
-**Annotation vs update is derived at seal time**, from the anchors the session placed ([`relationTypeForAnchors`](src/domain/anchors.ts)), so a new_related draft carries no `Entry.relation_type`.
+**Annotation vs update is derived at seal time**, from the anchors the session placed ([`relationTypeForAnchors`](/src/domain/anchors.ts)), so a new_related draft carries no `Entry.relation_type`.
 
 **Before sealing**, a session may still change the anchors it placed ([AUTHORING.md](AUTHORING.md#draft-base-version) says how it knows which). **After sealing, anchors are fixed** in every editor, by the guard above — append-only, like entries.
 
@@ -48,23 +48,23 @@ An anchor-mode session seals in one all-or-nothing write ([`EntryRepository.crea
 
 ## <a id="version-chains"></a>Version chains
 
-Each entry owns a linear chain: its own content is version one, frozen at creation, and its revisions are versions two onward. Current state is the last version at or before the viewing time, a plain fold ([`reconstructEntryState`](src/domain/reconstructEntryState.ts), into an [`AggregatedEntry`](src/types/entry.ts)).
+Each entry owns a linear chain: its own content is version one, frozen at creation, and its revisions are versions two onward. Current state is the last version at or before the viewing time, a plain fold ([`reconstructEntryState`](/src/domain/reconstructEntryState.ts), into an [`AggregatedEntry`](/src/types/entry.ts)).
 
-**The chain never branches.** Each revision records the id of the version it replaced ([`currentVersionId`](src/domain/reconstructEntryState.ts)) in `Entry.base_version_id`, copied from the draft that wrote it, and [`assertValidRelation`](src/domain/entryValidation.ts) refuses one whose base isn't its entry's latest version with a `StaleVersionError`. So each version's predecessor is the one it was written against, not merely the one sealed before it, and a branch that sync ever produced would be visible in the data rather than silently shadowing a version.
+**The chain never branches.** Each revision records the id of the version it replaced ([`currentVersionId`](/src/domain/reconstructEntryState.ts)) in `Entry.base_version_id`, copied from the draft that wrote it, and [`assertValidRelation`](/src/domain/entryValidation.ts) refuses one whose base isn't its entry's latest version with a `StaleVersionError`. So each version's predecessor is the one it was written against, not merely the one sealed before it, and a branch that sync ever produced would be visible in the data rather than silently shadowing a version.
 
 Every link carries content, the resulting document snapshot, and `authoring_trace`, how it was typed — identically for an entry and each of its revisions.
 
-A revision is a full-state snapshot of [`VersionedFields`](src/types/entry.ts).
+A revision is a full-state snapshot of [`VersionedFields`](/src/types/entry.ts).
 
 ## Connections
 
-A connection is a directional edge: `Entry.parent_id` is the source, `Entry.target_id` the destination. Both endpoints surface it ([`ResolvedConnection`](src/types/entry.ts)).
+A connection is a directional edge: `Entry.parent_id` is the source, `Entry.target_id` the destination. Both endpoints surface it ([`ResolvedConnection`](/src/types/entry.ts)).
 
 **`Entry.parent_id` alone defines containment; `Entry.target_id` is gathered but never traversed.** Walking `Entry.target_id` as if it were a parent breaks three things: a related entry on a connection folds into both endpoints and counts twice; connections chain, so the walk can cycle, and a visited set makes the result depend on traversal order; and "an entry's subtree" stops being well defined. So a connection's children belong to the connection.
 
 ## Fields
 
-Every record is an [`Entry`](src/types/entry.ts). What each relation type sets:
+Every record is an [`Entry`](/src/types/entry.ts). What each relation type sets:
 
 | relation      | parent_id | target_id   | writes parent content                      | children |
 | ------------- | --------- | ----------- | ------------------------------------------ | -------- |

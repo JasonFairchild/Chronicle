@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { chromium } from 'playwright'
 
 const outDir = process.argv[2] ?? join(tmpdir(), 'chronicle-diagram')
-const markdown = readFileSync('ARCHITECTURE.md', 'utf8').replace(/\r\n/g, '\n')
+const markdown = readFileSync('docs/ARCHITECTURE.md', 'utf8').replace(/\r\n/g, '\n')
 const source = /```mermaid\n([\s\S]*?)```/.exec(markdown)?.[1]
 if (!source) throw new Error('ARCHITECTURE.md has no mermaid block')
 

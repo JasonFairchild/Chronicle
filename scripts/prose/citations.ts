@@ -126,7 +126,7 @@ const past = ({ text, start, end }: CodeSpan, { prefixIsVariable }: Naming): Spa
 
 /** Each declaration in a code file that a code span names, with its name as lead and those spans as citers. */
 function declarationCiters(files: Map<string, string>, docs: Map<string, Doc>, path: string) {
-  const names = docNames(docs.keys())
+  const names = docNames([...docs.values()].map((d) => d.path))
   const spans = everyCodeSpan(files, names, declarationsByName(files, names))
   return foundIn(path, files.get(path) ?? '', names)
     .declarations.map((d) => ({

@@ -14,17 +14,17 @@ Local-first Progressive Web App for personal life mapping and journaling. Record
 
 ## Architecture
 
-<a id="repository-interfaces"></a>Storage sits behind four repository interfaces — entries, drafts, mark sets, media — and a single composition root ([`repositories/index.ts`](src/repositories/index.ts)) decides which adapter implements each. Nothing in the stores, views, or domain layer names a concrete adapter, so changing a backend is a one-line change. Each interface has one adapter today (Dexie, or OPFS for media). Entries and drafts, the two a SQLite backend is planned for, each have a .contract.ts: the behavioral suite the replacement must pass, which is what makes that swap trustworthy rather than merely claimed.
+<a id="repository-interfaces"></a>Storage sits behind four repository interfaces — entries, drafts, mark sets, media — and a single composition root ([`repositories/index.ts`](/src/repositories/index.ts)) decides which adapter implements each. Nothing in the stores, views, or domain layer names a concrete adapter, so changing a backend is a one-line change. Each interface has one adapter today (Dexie, or OPFS for media). Entries and drafts, the two a SQLite backend is planned for, each have a .contract.ts: the behavioral suite the replacement must pass, which is what makes that swap trustworthy rather than merely claimed.
 
-What's shown is computed from what's stored. An entry as it reads now, or at any earlier moment, is built by folding in its revisions ([ENTRY_MODEL.md, "Version chains"](ENTRY_MODEL.md#version-chains)). A writing session's edit steps are saved beside its text, and replay to it exactly ([AUTHORING.md, "Authoring capture"](AUTHORING.md#authoring-capture)). The points in its history worth stopping at are worked out from those steps, so a session can be read under rules written after it ([AUTHORING.md, "Marks"](AUTHORING.md#marks)); each result is cached as a [`MarkSet`](src/types/markSet.ts), which can be deleted, since it can always be worked out again. This logic is pure functions over plain data, tested in node.
+What's shown is computed from what's stored. An entry as it reads now, or at any earlier moment, is built by folding in its revisions ([ENTRY_MODEL.md, "Version chains"](/docs/ENTRY_MODEL.md#version-chains)). A writing session's edit steps are saved beside its text, and replay to it exactly ([AUTHORING.md, "Authoring capture"](/docs/AUTHORING.md#authoring-capture)). The points in its history worth stopping at are worked out from those steps, so a session can be read under rules written after it ([AUTHORING.md, "Marks"](/docs/AUTHORING.md#marks)); each result is cached as a [`MarkSet`](/src/types/markSet.ts), which can be deleted, since it can always be worked out again. This logic is pure functions over plain data, tested in node.
 
-[ARCHITECTURE.md](./ARCHITECTURE.md) is the whole app on one page: each layer, and how data moves between them. [ENTRY_MODEL.md](./ENTRY_MODEL.md) covers the data model and the reasoning behind it; [AUTHORING.md](./AUTHORING.md) covers how writing is captured, drafted, and read back.
+[ARCHITECTURE.md](/docs/ARCHITECTURE.md) is the whole app on one page: each layer, and how data moves between them. [ENTRY_MODEL.md](/docs/ENTRY_MODEL.md) covers the data model and the reasoning behind it; [AUTHORING.md](/docs/AUTHORING.md) covers how writing is captured, drafted, and read back.
 
 ## Testing
 
 Tests are written from the user's perspective where there is one: they simulate real interaction and assert what a user can see. The aim is a spec of its own for every source file: in node where it needs no browser, otherwise the same cases in both Vitest Browser Mode and Cypress, to compare the two. Specs that need storage run real stores over real repositories on an isolated database, with Dexie on fake-indexeddb in node. A component spec is for one screen: storage is seeded beneath it and never read back. A flow spec (.flow.) mounts the app at a route and follows one path from the click down to what's stored, across as many screens as it takes.
 
-[TESTING.md](./TESTING.md) has the full guidelines.
+[TESTING.md](/docs/TESTING.md) has the full guidelines.
 
 ## Getting started
 
@@ -95,7 +95,7 @@ To run only the flow specs: `npm run test:browser -- .flow.`, or `npm run cy:run
 
 ## Citation hover, for VS Code
 
-Docs and code comments cite each other. A cited rule or section carries an id, an anchor written just before it, and a citation names the file and that id: `[DOC.md §2.1](DOC.md#rule-id)` in a doc, `DOC.md#rule-id (§2.1)` in a comment. `npm run citations` fails one that doesn't land. The citation hover ([`extension.ts`](tools/citation-hover/extension.ts)) is a VS Code extension, on the same resolver ([`citations.ts`](scripts/prose/citations.ts)), that makes them navigable in the editor:
+Docs and code comments cite each other. A cited rule or section carries an id, an anchor written just before it, and a citation names the file and that id: `[DOC.md §2.1](DOC.md#rule-id)` in a doc, `DOC.md#rule-id (§2.1)` in a comment. `npm run citations` fails one that doesn't land. The citation hover ([`extension.ts`](/tools/citation-hover/extension.ts)) is a VS Code extension, on the same resolver ([`citations.ts`](/scripts/prose/citations.ts)), that makes them navigable in the editor:
 
 - **Citations** are linked and underlined. Hover one to see what it cites; follow it with Ctrl+click or F12, or peek with Alt+F12.
 - **A code span naming a repo file** opens it with the same keys, and its hover shows the file's opening. It can name the file by its path, or by a name with its extension that only one file has.
@@ -121,4 +121,4 @@ req.onsuccess = () => {
 
 ## Roadmap
 
-See [PRODUCT.md](./PRODUCT.md) for how the app behaves today, and [CHRONICLE_PLAN.md](./CHRONICLE_PLAN.md) for what comes next and what's decided or imagined beyond it.
+See [PRODUCT.md](/docs/PRODUCT.md) for how the app behaves today, and [CHRONICLE_PLAN.md](/docs/CHRONICLE_PLAN.md) for what comes next and what's decided or imagined beyond it.

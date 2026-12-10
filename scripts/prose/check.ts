@@ -49,18 +49,18 @@ export interface Linked {
   files: string[]
   /** Code spans naming a declaration. */
   declarations: string[]
-  /** Each as `doc#id`, unique, so one is named when it comes or goes. */
+  /** Each as `DOC.md#id`, as cited, so one is named when it comes or goes, not when it moves. */
   ids: string[]
 }
 
 /** @param paths Every file in the repo, which a code span can name. */
 export function linked(files: Map<string, string>, paths: Iterable<string>): Linked {
   const docs = readDocs(files)
-  const names = docNames(docs.keys())
+  const names = docNames([...docs.values()].map((d) => d.path))
   const byName = declarationsByName(files, names)
   const all = new Set(paths)
-  const ids = [...docs.values()].flatMap((d) =>
-    d.targets.filter((t) => t.id).map((t) => `${d.path}#${t.id}`),
+  const ids = [...docs].flatMap(([key, d]) =>
+    d.targets.filter((t) => t.id).map((t) => `${key}#${t.id}`),
   )
   const found: Linked = { citations: [], links: [], files: [], declarations: [], ids }
   for (const [path, text] of files) {
@@ -216,7 +216,7 @@ export function checkCitations(
 ): Problem[] {
   const docs = readDocs(files)
   const gitHeadDocs = readDocs(gitHead)
-  const names = docNames(docs.keys())
+  const names = docNames([...docs.values()].map((d) => d.path))
   const byName = declarationsByName(files, names)
   const all = new Set(paths)
   const problems: Problem[] = []

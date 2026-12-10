@@ -71,7 +71,9 @@ const skillFile = String.raw`\.claude/skills/[\w-]+/[\w.-]+\.md`
 
 /** A doc's bare name, or a skill file's repo path, which is how citations name it. */
 export function docKey(path: string): string | undefined {
-  if (/^(docs\/)?[A-Z_]+\.md$/.test(path)) return basename(path)
+  // Shares `docs/CLAUDE.md`'s bare name but only imports it, so citations mean that one.
+  if (path === 'CLAUDE.md') return undefined
+  if (/^(docs\/(plans\/)?)?[A-Z_]+\.md$/.test(path)) return basename(path)
   if (new RegExp(`^${skillFile}$`).test(path)) return path
   return undefined
 }
@@ -287,7 +289,7 @@ export const spansIn = (path: string, text: string) =>
     .flatMap(passageCodeSpans)
     .map((s) => s.text)
 
-/** The docs' bare names among repo paths or docs' keys, without `.md`; a skill file is cited by its path. */
+/** The docs' bare names among repo paths, without `.md`; a skill file is cited by its path. */
 export const docNames = (paths: Iterable<string>) =>
   [...paths].flatMap((path) => {
     const key = docKey(path)
@@ -306,7 +308,9 @@ export function resolvedCitations(path: string, text: string, docs: Map<string, 
   const own = docKey(path)
   const numbered = !!own && !!docs.get(own)?.targets.some((t) => t.number)
   // Resolving writes on each, so it works on copies and the kept parse stays as found.
-  const cited = foundIn(path, text, docNames(docs.keys())).citations.map((c) => ({ ...c }))
+  const cited = foundIn(path, text, docNames([...docs.values()].map((d) => d.path))).citations.map(
+    (c) => ({ ...c }),
+  )
   const targetsOf = (doc: string) => docs.get(doc)?.targets ?? []
   for (const c of cited) {
     if (c.form === 'short') {

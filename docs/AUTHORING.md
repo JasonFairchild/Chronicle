@@ -1,6 +1,6 @@
 # Chronicle Authoring
 
-How a writing session is recorded, where it lives until it's saved, and how it is read back as marks and frames for the history view. The entries it seals into are [ENTRY_MODEL.md](./ENTRY_MODEL.md).
+How a writing session is recorded, where it lives until it's saved, and how it is read back as marks and frames for the history view. The entries it seals into are [ENTRY_MODEL.md](ENTRY_MODEL.md).
 
 ## <a id="authoring-capture"></a>Authoring capture
 
@@ -8,13 +8,13 @@ A session is captured as ProseMirror **steps**, not repeated documents. A step i
 
 <a id="snapshot-authoritative"></a>The session's end state is stored as a full snapshot and is authoritative. If a schema change ever makes old steps unreplayable, what's lost is fine-grained scrubbing for that session, never content.
 
-**Replaying a sealed trace from its base version reproduces the entry's content exactly.** So every step the editor applies is recorded, including those a plugin appends (an autolink, the paragraph kept after a trailing heading), for [`replay.ts`](src/editor/replay.ts) to apply. A browser test in `DocumentEditor.vue`'s specs holds the exactness.
+**Replaying a sealed trace from its base version reproduces the entry's content exactly.** So every step the editor applies is recorded, including those a plugin appends (an autolink, the paragraph kept after a trailing heading), for [`replay.ts`](/src/editor/replay.ts) to apply. A browser test in `DocumentEditor.vue`'s specs holds the exactness.
 
-**The trace is an event log.** [`AuthoringTrace`](src/types/entry.ts) holds events in order: an edit carries one transaction's steps plus the signals read off it, and a manual event is a bookmark the writer asked for.
+**The trace is an event log.** [`AuthoringTrace`](/src/types/entry.ts) holds events in order: an edit carries one transaction's steps plus the signals read off it, and a manual event is a bookmark the writer asked for.
 
-**Signals are stored with each edit, not re-derived** ([`ChangeSignals`](src/types/entry.ts) says why), and stored sparse (`EditEvent`). [`changeSignals`](src/editor/changeSignals.ts) reads them off a transaction.
+**Signals are stored with each edit, not re-derived** ([`ChangeSignals`](/src/types/entry.ts) says why), and stored sparse (`EditEvent`). [`changeSignals`](/src/editor/changeSignals.ts) reads them off a transaction.
 
-One recorder captures every stream: in anchor mode the parent's provisional document and the related entry's prose are two [`TraceRecorder`](src/domain/traceRecorder.ts) instances. Anchor mode limits what the _editor_ can produce ([ENTRY_MODEL.md, "Revising vs relating"](ENTRY_MODEL.md#revising-vs-relating)), not how it's recorded.
+One recorder captures every stream: in anchor mode the parent's provisional document and the related entry's prose are two [`TraceRecorder`](/src/domain/traceRecorder.ts) instances. Anchor mode limits what the _editor_ can produce ([ENTRY_MODEL.md, "Revising vs relating"](ENTRY_MODEL.md#revising-vs-relating)), not how it's recorded.
 
 A trace belongs on any typed entry, not only revisions, so a first draft is captured the same way.
 
@@ -22,17 +22,17 @@ A trace belongs on any typed entry, not only revisions, so a first draft is capt
 
 **Durability and marks are separate jobs.** Every event is persisted, constantly, to never lose work; marks identify the moments worth stopping at when reviewing how something was written.
 
-**Marks are derived from the log, never stored with it.** [`deriveMarks`](src/domain/marks.ts) reads each `AuthoringMark` off it under a `MarkPolicy`, so a recorded session can be read under any policy, including one written after it.
+**Marks are derived from the log, never stored with it.** [`deriveMarks`](/src/domain/marks.ts) reads each `AuthoringMark` off it under a `MarkPolicy`, so a recorded session can be read under any policy, including one written after it.
 
 ## <a id="mark-sets"></a>Mark sets
 
-A [`MarkSet`](src/types/markSet.ts) is one entry's session read under one policy, with a **frame** per mark. It is what the history view plays.
+A [`MarkSet`](/src/types/markSet.ts) is one entry's session read under one policy, with a **frame** per mark. It is what the history view plays.
 
-<a id="net-frames"></a>**A frame stores only its net change** since the previous mark ([`markFrames.ts`](src/editor/markFrames.ts)), usually one replace step, so storage is about the final document plus what was deleted along the way. Measured on a session of 31.5k events and 696 marks, frames took 191 KB against 12 MB for a document per frame, built in 111 ms and played back in 11 ms, so there are no keyframes.
+<a id="net-frames"></a>**A frame stores only its net change** since the previous mark ([`markFrames.ts`](/src/editor/markFrames.ts)), usually one replace step, so storage is about the final document plus what was deleted along the way. Measured on a session of 31.5k events and 696 marks, frames took 191 KB against 12 MB for a document per frame, built in 111 ms and played back in 11 ms, so there are no keyframes.
 
 A frame's changes come from its steps (`MarkFrame.changes`), clipped to where its documents differ.
 
-A default set is built lazily ([`useMarkSetsStore.loadMarkSets`](src/stores/markSetsStore.ts)). A draft has none, since its log is still growing.
+A default set is built lazily ([`useMarkSetsStore.loadMarkSets`](/src/stores/markSetsStore.ts)). A draft has none, since its log is still growing.
 
 ## Three stores
 
@@ -44,11 +44,11 @@ The draft store is persisted through the same local-first layer as entries ("Dra
 
 **Sealing is an explicit user action** ([PRODUCT.md §2.5](PRODUCT.md#deliberate-history), `useDraftsStore.sealDraft`), so a draft may wait unsealed indefinitely, and drafts get a list of their own (`useDraftsStore.loadDrafts`).
 
-<a id="draft-seals-into"></a>A [`Draft`](src/types/draft.ts) of kind new_root, new_connection or revision seals into one entry, the entry document becoming its trace. A new_related draft, the one kind that also holds the parent's document, seals into the related entry, plus a parent revision if anything was anchored, the parent document becoming that revision's trace. Its kind is also what the drafts list reads, to say what a draft is attached to and where it reopens ([`draftLocation`](src/router/draftQuery.ts)).
+<a id="draft-seals-into"></a>A [`Draft`](/src/types/draft.ts) of kind new_root, new_connection or revision seals into one entry, the entry document becoming its trace. A new_related draft, the one kind that also holds the parent's document, seals into the related entry, plus a parent revision if anything was anchored, the parent document becoming that revision's trace. Its kind is also what the drafts list reads, to say what a draft is attached to and where it reopens ([`draftLocation`](/src/router/draftQuery.ts)).
 
-<a id="draft-base-version"></a>**Each document records the version it started from**, which sealing copies into the revision it writes, refused if stale ([ENTRY_MODEL.md, "Version chains"](ENTRY_MODEL.md#version-chains)). A change is measured from that version, not the current one, so a stale draft left unchanged holds no work. The parent's base version also says which anchors this session may still change: those placed since it ([`anchorsPlacedSince`](src/domain/anchors.ts)).
+<a id="draft-base-version"></a>**Each document records the version it started from**, which sealing copies into the revision it writes, refused if stale ([ENTRY_MODEL.md, "Version chains"](ENTRY_MODEL.md#version-chains)). A change is measured from that version, not the current one, so a stale draft left unchanged holds no work. The parent's base version also says which anchors this session may still change: those placed since it ([`anchorsPlacedSince`](/src/domain/anchors.ts)).
 
-**A draft that could revise an entry is a claim** ([PRODUCT.md §4.8.6](PRODUCT.md#one-draft-per-entry)): a revision draft, or any new_related one ([`versionsRevisedBy`](src/types/draft.ts) says why). It is written as the session begins (`useDraftsStore.beginDraft`), and released when the session is let go holding no work (`useDraftsStore.abandonDraft`). A tab closed mid-session can't be relied on to finish a delete, so that draft stays, and if its entry moves on meanwhile, sealing refuses it ("Draft safety", below).
+**A draft that could revise an entry is a claim** ([PRODUCT.md §4.8.6](PRODUCT.md#one-draft-per-entry)): a revision draft, or any new_related one ([`versionsRevisedBy`](/src/types/draft.ts) says why). It is written as the session begins (`useDraftsStore.beginDraft`), and released when the session is let go holding no work (`useDraftsStore.abandonDraft`). A tab closed mid-session can't be relied on to finish a delete, so that draft stays, and if its entry moves on meanwhile, sealing refuses it ("Draft safety", below).
 
 ## <a id="draft-safety"></a>Draft safety
 

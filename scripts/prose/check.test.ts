@@ -594,18 +594,18 @@ describe('checkCitations', () => {
 })
 
 describe('linked', () => {
-  it('lists each kind of link and the ids, a file named among all the repo holds', () => {
+  it("lists each kind of link, a file named among all the repo holds, and ids by doc's bare name", () => {
     const rules = [
       '# Rules\n\n## <a id="kept"></a>Kept\n',
-      'See [RULES.md](RULES.md#kept), `seed.ts`, `package.json`, `seedRow()` and [the seed](src/seed.ts).',
+      'See [RULES.md](RULES.md#kept), `seed.ts`, `package.json`, `seedRow()` and [the seed](/src/seed.ts).',
     ].join('\n')
-    const files = repo({ 'RULES.md': rules, 'src/seed.ts': 'export function seedRow() {}' })
+    const files = repo({ 'docs/RULES.md': rules, 'src/seed.ts': 'export function seedRow() {}' })
 
-    expect(linked(files, ['RULES.md', 'src/seed.ts', 'package.json'])).toEqual({
-      citations: ['RULES.md: [RULES.md](RULES.md#kept)'],
-      links: ['RULES.md: src/seed.ts'],
-      files: ['RULES.md: seed.ts', 'RULES.md: package.json'],
-      declarations: ['RULES.md: seedRow()'],
+    expect(linked(files, ['docs/RULES.md', 'src/seed.ts', 'package.json'])).toEqual({
+      citations: ['docs/RULES.md: [RULES.md](RULES.md#kept)'],
+      links: ['docs/RULES.md: /src/seed.ts'],
+      files: ['docs/RULES.md: seed.ts', 'docs/RULES.md: package.json'],
+      declarations: ['docs/RULES.md: seedRow()'],
       ids: ['RULES.md#kept'],
     })
   })

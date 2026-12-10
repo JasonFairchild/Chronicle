@@ -97,7 +97,7 @@ Leave a page the way the writer would, by the header's links or back through the
 
 They prove a file's code directly: many cases as a table of inputs, and timing, ordering and races driven deterministically.
 
-<a id="contract-suites"></a>**A contract suite proves once what every implementation of an interface must do.** A repository gets one only once a second backend is planned for it, as entries and drafts have ([README.md, "Storage sits behind four repository interfaces"](README.md#repository-interfaces)); mark sets and media are proven by their one adapter's spec. Contracts run in the browser only: in node, Dexie runs on fake-indexeddb, so a contract would prove the fake rather than the adapter.
+<a id="contract-suites"></a>**A contract suite proves once what every implementation of an interface must do.** A repository gets one only once a second backend is planned for it, as entries and drafts have ([README.md, "Storage sits behind four repository interfaces"](/README.md#repository-interfaces)); mark sets and media are proven by their one adapter's spec. Contracts run in the browser only: in node, Dexie runs on fake-indexeddb, so a contract would prove the fake rather than the adapter.
 
 ## <a id="coverage"></a>Coverage
 

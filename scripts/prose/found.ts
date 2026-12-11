@@ -1,9 +1,10 @@
 // Finds the citations, other Markdown links and code spans in docs, skills and code comments, and
 // resolves each citation. A file's finds are kept until its text or the set of docs changes.
-import { basename, extname } from 'node:path'
+import { basename, extname, posix } from 'node:path'
 
 import { type Comment, fileComments, type Place, placeAt, type Span } from './comments.ts'
 import { type Declaration, fileDeclarations } from './declarations.ts'
+import { byNameOf } from './naming.ts'
 
 /** Anything a citation can land on, cited or not: a heading, or a rule with an id or a number. */
 export interface Target {
@@ -51,7 +52,7 @@ export interface Citation extends Span {
 }
 
 /** A Markdown link that isn't a citation. */
-export interface Link extends Span {
+interface Link extends Span {
   file: string
   /** Its destination as written. */
   to: string
@@ -76,6 +77,25 @@ export function docKey(path: string): string | undefined {
   if (/^(docs\/(plans\/)?)?[A-Z_]+\.md$/.test(path)) return basename(path)
   if (new RegExp(`^${skillFile}$`).test(path)) return path
   return undefined
+}
+
+/** A link's path as a reader opens it, or as written where a stray `%` would throw. */
+function decoded(path: string) {
+  try {
+    return decodeURI(path)
+  } catch {
+    return path
+  }
+}
+
+/** The repo path a Markdown link in `file` opens, and its fragment; nothing for a web link. */
+export function linkOpens(file: string, to: string) {
+  if (/^[a-z][\w+.-]*:/i.test(to)) return undefined
+  const written = decoded(to.replace(/[#?].*$/, ''))
+  const fragment = /#(.+)/.exec(to)?.[1]
+  if (!written) return { path: file, fragment }
+  const from = written.startsWith('/') ? '.' : posix.dirname(file)
+  return { path: posix.join(from, written).replace(/\/$/, ''), fragment }
 }
 
 /** Numbers joined by dots, the first after a letter where a doc numbers a part apart, as "D1.2". */
@@ -125,16 +145,6 @@ export function targets(text: string): Target[] {
   return found
 }
 
-/** Every doc and skill file in a repo, by how citations name it. */
-export function readDocs(files: Map<string, string>): Map<string, Doc> {
-  const docs = new Map<string, Doc>()
-  for (const [path, text] of files) {
-    const key = docKey(path)
-    if (key) docs.set(key, { path, text, targets: targets(text) })
-  }
-  return docs
-}
-
 /** What a code span holds, and where. */
 export interface CodeSpan extends Span {
   text: string
@@ -176,10 +186,10 @@ const codeSpan = /``(.+?)``|`([^`\n]*)`/g
 /**
  * Every citation in one passage of a file, and every Markdown link that isn't one.
  *
- * @param names The docs' bare names, without `.md`.
+ * @param docNames The docs' bare names, without `.md`.
  */
-function passageCitations(file: string, passage: Passage, names: string[]) {
-  const alt = names.join('|')
+function passageCitations(file: string, passage: Passage, docNames: string[]) {
+  const alt = docNames.join('|')
   // A code span is an example of a citation, not one.
   let body = passage.text.replace(codeSpan, (span) => ' '.repeat(span.length))
   const found: Citation[] = []
@@ -255,7 +265,7 @@ const found = new Map<
   string,
   {
     text: string
-    names: string
+    docNames: string
     citations: Citation[]
     links: Link[]
     codeSpans: CodeSpan[]
@@ -267,18 +277,18 @@ const found = new Map<
  * A file's citations unresolved, its other Markdown links, its code spans and its declarations,
  * read again only once its text or the docs' names change.
  */
-export function foundIn(path: string, text: string, names: string[]) {
+export function foundIn(path: string, text: string, docNames: string[]) {
   // A doc added or gone changes what reads as a citation, in every file.
-  const key = names.join('|')
+  const key = docNames.join('|')
   const kept = found.get(path)
-  if (kept?.text === text && kept.names === key) return kept
+  if (kept?.text === text && kept.docNames === key) return kept
   const each = passages(path, text)
-  const read = each.map((p) => passageCitations(path, p, names))
+  const read = each.map((p) => passageCitations(path, p, docNames))
   const citations = read.flatMap((r) => r.citations)
   const links = read.flatMap((r) => r.links)
   const declarations = fileDeclarations(path, text) ?? []
   const codeSpans = each.flatMap(passageCodeSpans)
-  const parsed = { text, names: key, citations, links, codeSpans, declarations }
+  const parsed = { text, docNames: key, citations, links, codeSpans, declarations }
   found.set(path, parsed)
   return parsed
 }
@@ -289,12 +299,47 @@ export const spansIn = (path: string, text: string) =>
     .flatMap(passageCodeSpans)
     .map((s) => s.text)
 
-/** The docs' bare names among repo paths, without `.md`; a skill file is cited by its path. */
-export const docNames = (paths: Iterable<string>) =>
-  [...paths].flatMap((path) => {
+/** One snapshot of a repo and what's derived from it, each part derived once, so queries agree. */
+export interface Corpus {
+  /** Each citable file's text, by its repo path. */
+  readonly texts: Map<string, string>
+  /** Every file's repo path, citable or not, as a code span or a link can name any. */
+  readonly paths: Set<string>
+  /** Every doc and skill file, by how citations name it. */
+  readonly docs: Map<string, Doc>
+  /** The docs' bare names, without `.md`; a skill file is cited by its path instead. */
+  readonly docNames: string[]
+  /** Every code file's declarations, by name. */
+  readonly byName: Map<string, Declaration[]>
+}
+
+/**
+ * Built per run or hover request, never kept, as the hover's texts change with each keystroke.
+ *
+ * @param paths Files beyond `texts` that a link or code span may name, for a caller that asks.
+ */
+export function corpusOf(texts: Map<string, string>, paths: Iterable<string> = []): Corpus {
+  const docs = new Map<string, Doc>()
+  for (const [path, text] of texts) {
     const key = docKey(path)
-    return key && !key.includes('/') ? [key.replace(/\.md$/, '')] : []
-  })
+    if (key) docs.set(key, { path, text, targets: targets(text) })
+  }
+  const docNames = [...docs.keys()].filter((k) => !k.includes('/')).map((k) => basename(k, '.md'))
+  let byName: Map<string, Declaration[]> | undefined
+  return {
+    texts,
+    paths: new Set([...texts.keys(), ...paths]),
+    docs,
+    docNames,
+    // On first use, as it parses every code file, which `cite.ts` never needs.
+    get byName() {
+      byName ??= byNameOf(
+        [...texts].flatMap(([path, text]) => foundIn(path, text, docNames).declarations),
+      )
+      return byName
+    },
+  }
+}
 
 /** What a citation lands on, by its id or else its number. */
 export function findTarget(cited: Pick<Citation, 'number' | 'fragment'>, all: Target[]) {
@@ -304,13 +349,12 @@ export function findTarget(cited: Pick<Citation, 'number' | 'fragment'>, all: Ta
 }
 
 /** Every citation in one file with what it lands on, each short one read against the doc it names. */
-export function resolvedCitations(path: string, text: string, docs: Map<string, Doc>): Citation[] {
+export function resolvedCitations(path: string, text: string, corpus: Corpus): Citation[] {
+  const { docs, docNames } = corpus
   const own = docKey(path)
   const numbered = !!own && !!docs.get(own)?.targets.some((t) => t.number)
   // Resolving writes on each, so it works on copies and the kept parse stays as found.
-  const cited = foundIn(path, text, docNames([...docs.values()].map((d) => d.path))).citations.map(
-    (c) => ({ ...c }),
-  )
+  const cited = foundIn(path, text, docNames).citations.map((c) => ({ ...c }))
   const targetsOf = (doc: string) => docs.get(doc)?.targets ?? []
   for (const c of cited) {
     if (c.form === 'short') {

@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
 import { checkCitations, linkChanges, linked } from './check.ts'
+import { corpusOf } from './found.ts'
 
 /** The check's problems, and how many links of each kind its finder found, so a clean row read some. */
-function checked(files: Map<string, string>, gitHead?: Map<string, string>, paths?: string[]) {
-  const all = paths ?? [...files.keys()]
-  const counts = Object.entries(linked(files, all)).map(([kind, keys]) => [kind, keys.length])
-  return { problems: checkCitations(files, gitHead, all), counts: Object.fromEntries(counts) }
+function checked(texts: Map<string, string>, gitHead?: Map<string, string>, paths?: string[]) {
+  const corpus = corpusOf(texts, paths)
+  const counts = Object.entries(linked(corpus)).map(([kind, keys]) => [kind, keys.length])
+  const problems = checkCitations(corpus, gitHead && corpusOf(gitHead))
+  return { problems, counts: Object.fromEntries(counts) }
 }
 
-const repo = (files: Record<string, string>) => new Map(Object.entries(files))
+const repo = (texts: Record<string, string>) => new Map(Object.entries(texts))
 
 /**
  * A doc with a numbered principle, its numbered rules, and an unnumbered heading, citing its own
@@ -399,11 +401,13 @@ describe('checkCitations', () => {
       'src/one.ts',
       'package.json',
     ]
-    const files = repo({ 'docs/GUIDE.md': guide, 'docs/NOTES.md': notes })
-    const report = checked(files, undefined, paths)
+    // An open buffer git doesn't list, as an ignored file, links within itself.
+    const open = '[own](#later)'
+    const texts = repo({ 'docs/GUIDE.md': guide, 'docs/NOTES.md': notes, 'docs/OPEN.md': open })
+    const report = checked(texts, undefined, paths)
 
     expect(report).toMatchObject({
-      counts: { links: 11 },
+      counts: { links: 12 },
       problems: [
         {
           kind: 'broken link',
@@ -529,6 +533,20 @@ describe('checkCitations', () => {
     ])
   })
 
+  it('fails a doc sharing its bare name with another, once, spanning its first line', () => {
+    const texts = repo({ 'docs/plans/GUIDE.md': '# Guide plan\n\nLater.', 'docs/GUIDE.md': guide })
+
+    expect(checked(texts).problems).toEqual([
+      {
+        kind: 'duplicate doc name',
+        file: 'docs/plans/GUIDE.md',
+        start: { line: 1, column: 0 },
+        end: { line: 1, column: 12 },
+        detail: "GUIDE.md is also docs/GUIDE.md's name: rename one, as a citation reaches only one",
+      },
+    ])
+  })
+
   it('checks a plan like any doc, since it cites what holds today', () => {
     const plan = '# A plan\n\nStatus: next, step 2.\n\nGUIDE.md §4.1, then §9.'
 
@@ -573,7 +591,7 @@ describe('checkCitations', () => {
     const skill = '# A skill\n\n## <a id="step"></a>Step'
     const notes = '[RULES.md §1](RULES.md#opening) leads, and §1.1 follows.'
     const code = '// RULES.md#appendix, and .claude/skills/x/SKILL.md#step\nexport {}'
-    const files = {
+    const texts = {
       'docs/RULES.md': rules,
       'SELF.md': self,
       '.claude/skills/x/SKILL.md': skill,
@@ -581,7 +599,7 @@ describe('checkCitations', () => {
       'src/two.ts': code,
     }
 
-    expect(checked(repo(files)).problems).toEqual([
+    expect(checked(repo(texts)).problems).toEqual([
       {
         kind: 'uncited id',
         file: 'docs/RULES.md',
@@ -599,9 +617,9 @@ describe('linked', () => {
       '# Rules\n\n## <a id="kept"></a>Kept\n',
       'See [RULES.md](RULES.md#kept), `seed.ts`, `package.json`, `seedRow()` and [the seed](/src/seed.ts).',
     ].join('\n')
-    const files = repo({ 'docs/RULES.md': rules, 'src/seed.ts': 'export function seedRow() {}' })
+    const texts = repo({ 'docs/RULES.md': rules, 'src/seed.ts': 'export function seedRow() {}' })
 
-    expect(linked(files, ['docs/RULES.md', 'src/seed.ts', 'package.json'])).toEqual({
+    expect(linked(corpusOf(texts, ['docs/RULES.md', 'src/seed.ts', 'package.json']))).toEqual({
       citations: ['docs/RULES.md: [RULES.md](RULES.md#kept)'],
       links: ['docs/RULES.md: /src/seed.ts'],
       files: ['docs/RULES.md: seed.ts', 'docs/RULES.md: package.json'],

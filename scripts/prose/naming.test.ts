@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { fileDeclarations } from './declarations.ts'
 import { byNameOf, linkedPath, naming } from './naming.ts'
 
-/** What a code span written in `from` names among `files`' declarations, as the resolver indexes them. */
+/** What a code span in `from` names among `texts`' declarations, as the resolver indexes them. */
 const namedIn =
-  (files: Record<string, string>) =>
+  (texts: Record<string, string>) =>
   (span: string, from = 'NOTES.md') =>
     naming(
       span,
       from,
-      byNameOf(Object.entries(files).flatMap(([path, text]) => fileDeclarations(path, text) ?? [])),
+      byNameOf(Object.entries(texts).flatMap(([path, text]) => fileDeclarations(path, text) ?? [])),
     )
 
 describe('naming', () => {

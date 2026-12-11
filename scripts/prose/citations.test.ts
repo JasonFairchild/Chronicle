@@ -14,8 +14,11 @@ import {
   symbolLinkAt,
   symbolLinks,
 } from './citations.ts'
+import { corpusOf } from './found.ts'
 
-const repo = (files: Record<string, string>) => new Map(Object.entries(files))
+/** @param paths Every file in the repo, where it holds more than `texts`. */
+const repo = (texts: Record<string, string>, paths?: string[]) =>
+  corpusOf(new Map(Object.entries(texts)), paths)
 
 /** A doc with a numbered principle, its numbered rules, and an unnumbered heading. */
 const guide = [
@@ -34,7 +37,7 @@ const guide = [
 
 describe('citedText', () => {
   const skill = '# Mechanics\n\n- <a id="mount-once"></a>**Mount once.** Per test.'
-  const files = repo({ 'GUIDE.md': guide, '.claude/skills/write-x/mechanics.md': skill })
+  const corpus = repo({ 'GUIDE.md': guide, '.claude/skills/write-x/mechanics.md': skill })
 
   it.each([
     ['a link to an id', '[GUIDE.md §4](GUIDE.md#fail-first)', 'GUIDE.md', 3],
@@ -49,11 +52,11 @@ describe('citedText', () => {
       3,
     ],
   ])('lands %s on its line', (_, citation, doc, line) => {
-    expect(citedText(files, citation)).toMatchObject({ doc, line })
+    expect(citedText(corpus, citation)).toMatchObject({ doc, line })
   })
 
   it('prints a heading through to the next heading of its level or above', () => {
-    expect(citedText(files, 'GUIDE.md#fail-first')?.text).toBe(
+    expect(citedText(corpus, 'GUIDE.md#fail-first')?.text).toBe(
       [
         '### <a id="fail-first"></a>4. A test must be proven to fail',
         '',
@@ -65,7 +68,7 @@ describe('citedText', () => {
   })
 
   it('prints a rule with its continuation lines', () => {
-    expect(citedText(files, 'GUIDE.md §4.2')?.text).toBe(
+    expect(citedText(corpus, 'GUIDE.md §4.2')?.text).toBe(
       '- **4.2 -** State what a test expects. Written in the test,\n  from the doc that decides it.',
     )
   })
@@ -82,29 +85,29 @@ describe('citedText', () => {
   )
 
   it("finds docs/CLAUDE.md past the root's stub importing it", () => {
-    const files = repo({ 'docs/CLAUDE.md': guide, 'CLAUDE.md': '@docs/CLAUDE.md' })
+    const corpus = repo({ 'docs/CLAUDE.md': guide, 'CLAUDE.md': '@docs/CLAUDE.md' })
 
-    expect(citedText(files, 'CLAUDE.md#coverage')?.doc).toBe('docs/CLAUDE.md')
+    expect(citedText(corpus, 'CLAUDE.md#coverage')?.doc).toBe('docs/CLAUDE.md')
   })
 
   it('finds the doc, not a copy a hover opened in an ignored folder under docs/', () => {
-    const files = repo({ 'docs/GUIDE.md': guide, 'docs/spikes/old/GUIDE.md': '# Stale copy' })
+    const corpus = repo({ 'docs/GUIDE.md': guide, 'docs/spikes/old/GUIDE.md': '# Stale copy' })
 
-    expect(citedText(files, 'GUIDE.md#coverage')?.doc).toBe('docs/GUIDE.md')
+    expect(citedText(corpus, 'GUIDE.md#coverage')?.doc).toBe('docs/GUIDE.md')
   })
 
   it('returns nothing for a citation that lands nowhere', () => {
-    expect(citedText(files, 'GUIDE.md#renamed-away')).toBeUndefined()
+    expect(citedText(corpus, 'GUIDE.md#renamed-away')).toBeUndefined()
   })
 })
 
 describe('citationsIn', () => {
-  const files = repo({ 'GUIDE.md': guide })
+  const corpus = repo({ 'GUIDE.md': guide })
 
   it('finds each citation in a doc comment by its place in the text, with where it lands', () => {
     const comment =
       'Turns a selection into an anchor\n(GUIDE.md#never-mock (§4.1)), see GUIDE.md#coverage.'
-    expect(citationsIn(files, comment)).toEqual([
+    expect(citationsIn(corpus, comment)).toEqual([
       {
         raw: 'GUIDE.md#never-mock (§4.1)',
         form: 'id',
@@ -123,7 +126,7 @@ describe('citationsIn', () => {
   })
 
   it('finds a dangling citation with nothing it lands on', () => {
-    expect(citationsIn(files, 'GUIDE.md#renamed-away')).toEqual([
+    expect(citationsIn(corpus, 'GUIDE.md#renamed-away')).toEqual([
       {
         raw: 'GUIDE.md#renamed-away',
         form: 'id',
@@ -135,7 +138,7 @@ describe('citationsIn', () => {
   })
 
   it('tells a citation in prose from one by id', () => {
-    expect(citationsIn(files, 'As GUIDE.md §4.1 says.')).toMatchObject([
+    expect(citationsIn(corpus, 'As GUIDE.md §4.1 says.')).toMatchObject([
       { raw: 'GUIDE.md §4.1', form: 'prose' },
     ])
   })
@@ -192,24 +195,24 @@ describe('citedAt', () => {
     const outer = '- <a id="outer"></a>**Outer.** Holds.'
     const first = '  - <a id="first"></a>**First.** Held.'
     const second = '  - <a id="second"></a>**Second.** Held too.'
-    const files = repo({
+    const corpus = repo({
       [skill]: ['# X', '', outer, first, second].join('\n'),
       'NOTES.md': `${skill}#second`,
     })
 
-    expect(citedAt(files, 'NOTES.md', { line: 1, column: 0 })).toMatchObject({
+    expect(citedAt(corpus, 'NOTES.md', { line: 1, column: 0 })).toMatchObject({
       section: { line: 5, text: second },
       context: { doc: skill, line: 3, text: [outer, first, second].join('\n') },
     })
   })
 
   it("gives a rule under the doc's title no context, since that would be the whole doc", () => {
-    const files = repo({
+    const corpus = repo({
       'SCOPE.md': '# Scope\n\n- <a id="local"></a>**Local.** Stays here.',
       'NOTES.md': 'SCOPE.md#local',
     })
 
-    const found = citedAt(files, 'NOTES.md', { line: 1, column: 0 })
+    const found = citedAt(corpus, 'NOTES.md', { line: 1, column: 0 })
     expect(found?.section).toMatchObject({ line: 3 })
     expect(found?.context).toBeUndefined()
   })
@@ -250,13 +253,13 @@ describe('citationSpans', () => {
 
 describe('citersOf', () => {
   it('lists every citation of a rule, from docs and code, hovered on its number', () => {
-    const files = repo({
+    const corpus = repo({
       'GUIDE.md': guide,
       'NOTES.md': 'As [GUIDE.md §4.1](GUIDE.md#never-mock) says.',
       'src/c.ts': '// GUIDE.md#never-mock (§4.1) holds here\nexport {}',
     })
 
-    expect(citersOf(files, 'GUIDE.md', { line: 5, column: 27 })).toEqual({
+    expect(citersOf(corpus, 'GUIDE.md', { line: 5, column: 27 })).toEqual({
       lead: { start: { line: 5, column: 2 }, end: { line: 5, column: 34 } },
       citers: [
         {
@@ -277,23 +280,23 @@ describe('citersOf', () => {
 
   it("leaves a rule's bullet and text past its lead alone, and a heading's marks", () => {
     const code = '// GUIDE.md#never-mock (§4.1), unlike GUIDE.md#fail-first (§4)\nexport {}'
-    const files = repo({ 'GUIDE.md': guide, 'src/d.ts': code })
+    const corpus = repo({ 'GUIDE.md': guide, 'src/d.ts': code })
 
-    expect(citersOf(files, 'GUIDE.md', { line: 5, column: 1 })).toBeUndefined()
-    expect(citersOf(files, 'GUIDE.md', { line: 5, column: 34 })).toBeUndefined()
-    expect(citersOf(files, 'GUIDE.md', { line: 3, column: 2 })).toBeUndefined()
-    expect(citersOf(files, 'GUIDE.md', { line: 3, column: 50 })?.citers).toHaveLength(1)
+    expect(citersOf(corpus, 'GUIDE.md', { line: 5, column: 1 })).toBeUndefined()
+    expect(citersOf(corpus, 'GUIDE.md', { line: 5, column: 34 })).toBeUndefined()
+    expect(citersOf(corpus, 'GUIDE.md', { line: 3, column: 2 })).toBeUndefined()
+    expect(citersOf(corpus, 'GUIDE.md', { line: 3, column: 50 })?.citers).toHaveLength(1)
   })
 
   it("takes an unnumbered rule's bold as its lead", () => {
     const skill = '.claude/skills/x/SKILL.md'
-    const files = repo({
+    const corpus = repo({
       [skill]: '- <a id="mount-once"></a>**Mount once.** Per test.',
       'src/e.ts': '// .claude/skills/x/SKILL.md#mount-once, as each test does\nexport {}',
     })
 
-    expect(citersOf(files, skill, { line: 1, column: 38 })?.lead.end.column).toBe(40)
-    expect(citersOf(files, skill, { line: 1, column: 40 })).toBeUndefined()
+    expect(citersOf(corpus, skill, { line: 1, column: 38 })?.lead.end.column).toBe(40)
+    expect(citersOf(corpus, skill, { line: 1, column: 40 })).toBeUndefined()
   })
 
   it('finds nothing on a rule nothing cites', () => {
@@ -306,9 +309,9 @@ describe('citersOf', () => {
 describe('citersIn', () => {
   it('lists each cited heading or rule with its lead and citers, and none nothing cites', () => {
     const code = '// GUIDE.md#never-mock (§4.1), and GUIDE.md#coverage\nexport {}'
-    const files = repo({ 'GUIDE.md': guide, 'src/f.ts': code })
+    const corpus = repo({ 'GUIDE.md': guide, 'src/f.ts': code })
 
-    expect(citersIn(files, 'GUIDE.md')).toEqual([
+    expect(citersIn(corpus, 'GUIDE.md')).toEqual([
       {
         lead: { start: { line: 5, column: 2 }, end: { line: 5, column: 34 } },
         citers: [
@@ -335,7 +338,7 @@ describe('citersIn', () => {
   })
 
   it('lists each cited declaration in a code file by its name, from docs and comments, and none uncited', () => {
-    const files = repo({
+    const corpus = repo({
       'NOTES.md': '`build()` and `save`; `readDraft` too.',
       'src/store.ts': [
         'export function build() {}',
@@ -346,7 +349,7 @@ describe('citersIn', () => {
       'src/other.ts': '// Then `build`.\nexport function save() {}',
     })
 
-    expect(citersIn(files, 'src/store.ts')).toEqual([
+    expect(citersIn(corpus, 'src/store.ts')).toEqual([
       {
         lead: { start: { line: 1, column: 16 }, end: { line: 1, column: 21 } },
         citers: [
@@ -376,7 +379,7 @@ describe('citersIn', () => {
         ],
       },
     ])
-    expect(citersOf(files, 'src/store.ts', { line: 1, column: 18 })?.citers).toHaveLength(2)
+    expect(citersOf(corpus, 'src/store.ts', { line: 1, column: 18 })?.citers).toHaveLength(2)
   })
 })
 
@@ -406,10 +409,10 @@ describe('a repo edited between asks', () => {
   })
 
   it('links a code span to a file added since the last ask, in a file that is unchanged', () => {
-    const files = repo({ 'NOTES.md': 'Tagged by `release.ts`.' })
+    const texts = { 'NOTES.md': 'Tagged by `release.ts`.' }
 
-    expect(fileLinks(files, ['NOTES.md'], 'NOTES.md')).toEqual([])
-    expect(fileLinks(files, ['NOTES.md', 'scripts/release.ts'], 'NOTES.md')).toEqual([
+    expect(fileLinks(repo(texts, ['NOTES.md']), 'NOTES.md')).toEqual([])
+    expect(fileLinks(repo(texts, ['NOTES.md', 'scripts/release.ts']), 'NOTES.md')).toEqual([
       { path: 'scripts/release.ts', start: { line: 1, column: 11 }, end: { line: 1, column: 21 } },
     ])
   })
@@ -429,10 +432,10 @@ describe('a repo edited between asks', () => {
 
 describe('lineOfId', () => {
   it("finds an id's line in a file by its repo path, and nothing for an id it lacks", () => {
-    const files = repo({ 'docs/GUIDE.md': guide })
+    const corpus = repo({ 'docs/GUIDE.md': guide })
 
-    expect(lineOfId(files, 'docs/GUIDE.md', 'never-mock')).toBe(5)
-    expect(lineOfId(files, 'docs/GUIDE.md', 'renamed-away')).toBeUndefined()
+    expect(lineOfId(corpus, 'docs/GUIDE.md', 'never-mock')).toBe(5)
+    expect(lineOfId(corpus, 'docs/GUIDE.md', 'renamed-away')).toBeUndefined()
   })
 })
 
@@ -445,9 +448,13 @@ describe('fileLinks', () => {
       'edit `one.ts` here',
       '```',
     ].join('\n')
-    const files = repo({ 'NOTES.md': notes, 'src/a/one.ts': '' })
+    const corpus = repo({ 'NOTES.md': notes, 'src/a/one.ts': '' }, [
+      'NOTES.md',
+      'src/a/one.ts',
+      'package.json',
+    ])
 
-    expect(fileLinks(files, [...files.keys(), 'package.json'], 'NOTES.md')).toEqual([
+    expect(fileLinks(corpus, 'NOTES.md')).toEqual([
       { path: 'src/a/one.ts', start: { line: 1, column: 5 }, end: { line: 1, column: 17 } },
       { path: 'package.json', start: { line: 1, column: 25 }, end: { line: 1, column: 37 } },
       { path: 'src/a/one.ts', start: { line: 2, column: 22 }, end: { line: 2, column: 28 } },
@@ -455,12 +462,12 @@ describe('fileLinks', () => {
   })
 
   it("reads code's comments, never its template strings", () => {
-    const files = repo({
+    const corpus = repo({
       'src/a/one.ts': '',
       'src/d.ts': '// Mirrors `src/a/one.ts`.\nconst s = `src/a/one.ts`\nexport { s }',
     })
 
-    expect(fileLinks(files, [...files.keys()], 'src/d.ts')).toEqual([
+    expect(fileLinks(corpus, 'src/d.ts')).toEqual([
       { path: 'src/a/one.ts', start: { line: 1, column: 12 }, end: { line: 1, column: 24 } },
     ])
   })
@@ -536,24 +543,23 @@ describe('fileLinkAt', () => {
       undefined,
     ],
   ])('gives as head %s', (_, path, text, head) => {
-    const files = repo({ 'NOTES.md': `See \`${path}\`.`, [path]: text })
+    const corpus = repo({ 'NOTES.md': `See \`${path}\`.`, [path]: text })
 
-    const link = fileLinkAt(files, [...files.keys()], 'NOTES.md', { line: 1, column: 6 })
+    const link = fileLinkAt(corpus, 'NOTES.md', { line: 1, column: 6 })
 
     expect(link?.path).toBe(path)
     expect(link?.head).toBe(head)
   })
 
   it("spans the code span, with no head for a file it doesn't read, and is nothing beside one", () => {
-    const files = repo({ 'NOTES.md': 'Per `package.json`.' })
-    const paths = [...files.keys(), 'package.json']
+    const corpus = repo({ 'NOTES.md': 'Per `package.json`.' }, ['NOTES.md', 'package.json'])
 
-    expect(fileLinkAt(files, paths, 'NOTES.md', { line: 1, column: 6 })).toEqual({
+    expect(fileLinkAt(corpus, 'NOTES.md', { line: 1, column: 6 })).toEqual({
       path: 'package.json',
       start: { line: 1, column: 5 },
       end: { line: 1, column: 17 },
     })
-    expect(fileLinkAt(files, paths, 'NOTES.md', { line: 1, column: 2 })).toBeUndefined()
+    expect(fileLinkAt(corpus, 'NOTES.md', { line: 1, column: 2 })).toBeUndefined()
   })
 })
 
@@ -574,9 +580,9 @@ describe('symbolLinks', () => {
 
   it('links each code span naming one declaration by its span, and none naming nothing', () => {
     const notes = 'Call `build()`, not `missing`.'
-    const files = repo({ 'NOTES.md': notes, 'src/store.ts': store, 'src/disk.ts': disk })
+    const corpus = repo({ 'NOTES.md': notes, 'src/store.ts': store, 'src/disk.ts': disk })
 
-    expect(symbolLinks(files, 'NOTES.md')).toEqual([
+    expect(symbolLinks(corpus, 'NOTES.md')).toEqual([
       {
         declaration: {
           path: 'src/store.ts',
@@ -593,9 +599,9 @@ describe('symbolLinks', () => {
   })
 
   it("reads code's comments", () => {
-    const files = repo({ 'src/store.ts': store, 'src/disk.ts': disk })
+    const corpus = repo({ 'src/store.ts': store, 'src/disk.ts': disk })
 
-    expect(symbolLinks(files, 'src/disk.ts')).toMatchObject([
+    expect(symbolLinks(corpus, 'src/disk.ts')).toMatchObject([
       { declaration: { path: 'src/store.ts', name: 'save' }, start: { line: 4, column: 11 } },
     ])
   })
@@ -608,22 +614,22 @@ describe('symbolLinks', () => {
       '}',
       '// Then `save()` lands.',
     ].join('\n')
-    const files = repo({
+    const corpus = repo({
       'src/session.ts': session,
       'src/repo.ts': 'export interface Repo {\n  save(): void\n}',
     })
 
-    expect(symbolLinks(files, 'src/session.ts')).toMatchObject([
+    expect(symbolLinks(corpus, 'src/session.ts')).toMatchObject([
       { declaration: { path: 'src/session.ts', container: 'useSession' }, start: { column: 9 } },
     ])
-    expect(citersIn(files, 'src/session.ts')).toMatchObject([
+    expect(citersIn(corpus, 'src/session.ts')).toMatchObject([
       { lead: { start: { line: 2, column: 11 } }, citers: [{ file: 'src/session.ts' }] },
     ])
   })
 })
 
 describe('a name written with a call site or a file before it', () => {
-  const files = repo({
+  const corpus = repo({
     'NOTES.md': 'A bookmark reaches `drafts.addMark`; `draftsStore.flush()` lands.',
     'src/stores/draftsStore.ts': [
       "export const useDraftsStore = defineStore('drafts', () => {",
@@ -635,7 +641,7 @@ describe('a name written with a call site or a file before it', () => {
   })
 
   it("links a call site's member alone, past its variable, and a member named by its file whole", () => {
-    expect(symbolLinks(files, 'NOTES.md')).toMatchObject([
+    expect(symbolLinks(corpus, 'NOTES.md')).toMatchObject([
       {
         declaration: { name: 'addMark', container: 'useDraftsStore' },
         start: { line: 1, column: 27 },
@@ -650,7 +656,7 @@ describe('a name written with a call site or a file before it', () => {
   })
 
   it("lists the call site among the member's citers, by its member", () => {
-    expect(citersIn(files, 'src/stores/draftsStore.ts')).toMatchObject([
+    expect(citersIn(corpus, 'src/stores/draftsStore.ts')).toMatchObject([
       { citers: [{ raw: '`drafts.addMark`', start: { column: 27 } }] },
       { citers: [{ raw: '`draftsStore.flush()`', start: { column: 38 } }] },
     ])
@@ -659,7 +665,7 @@ describe('a name written with a call site or a file before it', () => {
 
 describe('nameProblems', () => {
   it('lists an ambiguous name with each form that would link it, none for twins, not a plain word or a call of a field', () => {
-    const files = repo({
+    const corpus = repo({
       'NOTES.md': '`createMany()` or `maxRows`, not `entry` or `label()`. `twinRow` has twins.',
       'src/one/rows.ts': 'export const twinRow = 1',
       'src/two/rows.ts': 'export const twinRow = 2',
@@ -671,7 +677,7 @@ describe('nameProblems', () => {
         'export const maxRows = 2\nexport const entry = 2\nexport interface Col {\n  label: string\n}',
     })
 
-    expect(nameProblems(files)).toEqual([
+    expect(nameProblems(corpus)).toEqual([
       {
         file: 'NOTES.md',
         text: 'createMany()',
@@ -699,13 +705,13 @@ describe('nameProblems', () => {
 
 describe('symbolLinkAt', () => {
   it('finds the symbol link over a place, and nothing beside it', () => {
-    const files = repo({ 'NOTES.md': 'Per `build`.', 'src/b.ts': 'export function build() {}' })
+    const corpus = repo({ 'NOTES.md': 'Per `build`.', 'src/b.ts': 'export function build() {}' })
 
-    expect(symbolLinkAt(files, 'NOTES.md', { line: 1, column: 7 })).toMatchObject({
+    expect(symbolLinkAt(corpus, 'NOTES.md', { line: 1, column: 7 })).toMatchObject({
       declaration: { path: 'src/b.ts', name: 'build' },
       start: { line: 1, column: 5 },
       end: { line: 1, column: 10 },
     })
-    expect(symbolLinkAt(files, 'NOTES.md', { line: 1, column: 2 })).toBeUndefined()
+    expect(symbolLinkAt(corpus, 'NOTES.md', { line: 1, column: 2 })).toBeUndefined()
   })
 })

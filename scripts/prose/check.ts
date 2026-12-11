@@ -6,18 +6,19 @@ import { posix } from 'node:path'
 import { type Span } from './comments.ts'
 import { type Declaration, fileDeclarations } from './declarations.ts'
 import {
+  type Corpus,
+  corpusOf,
   type Doc,
-  docNames,
+  docKey,
   findTarget,
   foundIn,
   isCode,
-  type Link,
-  readDocs,
+  linkOpens,
   resolvedCitations,
   spansIn,
   type Target,
 } from './found.ts'
-import { byNameOf, declarationsByName, linkedPath, naming } from './naming.ts'
+import { byNameOf, linkedPath, naming } from './naming.ts'
 
 /** A problem the check reports, spanning the citation or lead it's about, so an editor can mark it. */
 interface Problem extends Span {
@@ -27,6 +28,7 @@ interface Problem extends Span {
     | 'missing number'
     | 'cited twice'
     | 'duplicate id'
+    | 'duplicate doc name'
     | 'uncited id'
     | 'prose citation'
     | 'no id'
@@ -53,22 +55,18 @@ export interface Linked {
   ids: string[]
 }
 
-/** @param paths Every file in the repo, which a code span can name. */
-export function linked(files: Map<string, string>, paths: Iterable<string>): Linked {
-  const docs = readDocs(files)
-  const names = docNames([...docs.values()].map((d) => d.path))
-  const byName = declarationsByName(files, names)
-  const all = new Set(paths)
+export function linked(corpus: Corpus): Linked {
+  const { texts, docs, docNames, byName, paths } = corpus
   const ids = [...docs].flatMap(([key, d]) =>
     d.targets.filter((t) => t.id).map((t) => `${key}#${t.id}`),
   )
   const found: Linked = { citations: [], links: [], files: [], declarations: [], ids }
-  for (const [path, text] of files) {
-    const { citations, links, codeSpans } = foundIn(path, text, names)
+  for (const [path, text] of texts) {
+    const { citations, links, codeSpans } = foundIn(path, text, docNames)
     found.citations.push(...citations.map((c) => `${path}: ${c.raw}`))
     found.links.push(...links.map((l) => `${path}: ${l.to}`))
     for (const { text: span } of codeSpans) {
-      if (linkedPath(span, all)) found.files.push(`${path}: ${span}`)
+      if (linkedPath(span, paths)) found.files.push(`${path}: ${span}`)
       if (naming(span, path, byName)?.declaration) found.declarations.push(`${path}: ${span}`)
     }
   }
@@ -102,30 +100,28 @@ export function linkChanges(before: Linked, now: Linked): string[] {
   })
 }
 
-/** A link's path as a reader opens it, or as written where a stray `%` would throw. */
-function decoded(path: string) {
-  try {
-    return decodeURI(path)
-  } catch {
-    return path
-  }
+/** Each doc whose bare name a kept doc took, not the kept doc, as one rename fixes each pair. */
+function duplicateDocNames({ texts, docs }: Corpus): Problem[] {
+  return [...texts].flatMap(([path, text]) => {
+    const key = docKey(path)
+    const kept = key && docs.get(key)
+    if (!kept || kept.path === path) return []
+    const start = { line: 1, column: 0 }
+    const end = { line: 1, column: text.split(/\r?\n/)[0].length }
+    const detail = `${key} is also ${kept.path}'s name: rename one, as a citation reaches only one`
+    return [{ kind: 'duplicate doc name' as const, file: path, start, end, detail }]
+  })
 }
 
-/**
- * Each Markdown link to a path the repo doesn't hold, read from its file's folder, or the root's
- * with a leading `/`. A web link isn't opened, nor a fragment checked, as nothing here reads slugs.
- */
-function brokenLinks(links: Link[], paths: Set<string>): Problem[] {
+/** Each Markdown link opening a path the repo lacks, ignoring fragments, as nothing reads slugs. */
+function brokenLinks({ texts, docNames, paths }: Corpus): Problem[] {
+  const links = [...texts].flatMap(([path, text]) => foundIn(path, text, docNames).links)
   const folders = new Set<string>()
   for (const path of paths)
     for (let dir = posix.dirname(path); dir !== '.'; dir = posix.dirname(dir)) folders.add(dir)
   return links.flatMap(({ file, to, start, end }) => {
-    if (/^[a-z][\w+.-]*:/i.test(to)) return []
-    const written = decoded(to.replace(/[#?].*$/, ''))
-    if (!written) return []
-    const from = written.startsWith('/') ? '.' : posix.dirname(file)
-    const path = posix.join(from, written).replace(/\/$/, '')
-    if (paths.has(path) || folders.has(path)) return []
+    const path = linkOpens(file, to)?.path
+    if (!path || paths.has(path) || folders.has(path)) return []
     return [{ kind: 'broken link' as const, file, start, end, detail: `${to} opens nothing` }]
   })
 }
@@ -155,24 +151,18 @@ const described = (d: Declaration) =>
  * alone, so a change to the code can't unlink a doc's name, or link one, unseen. A span new to its
  * file is trusted, as its writer just wrote it.
  */
-function changedNames(
-  files: Map<string, string>,
-  gitHead: Map<string, string>,
-  names: string[],
-  byName: Map<string, Declaration[]>,
-  paths: Set<string>,
-) {
+function changedNames({ texts, docNames, byName, paths }: Corpus, gitHead: Map<string, string>) {
   // Parsed apart from the cache, which keeps one text a path and would churn between the two.
   const headByName = byNameOf(
     [...gitHead].flatMap(([path, text]) => fileDeclarations(path, text) ?? []),
   )
   const headPaths = new Set(gitHead.keys())
   const problems: Problem[] = []
-  for (const [path, text] of files) {
+  for (const [path, text] of texts) {
     const head = gitHead.get(path) ?? ''
     // Per span, not per line: a doc's paragraph is one line, so one edit would trust all of it.
     const held = head === text ? undefined : new Set(spansIn(path, head))
-    for (const { text: span, start, end } of foundIn(path, text, names).codeSpans) {
+    for (const { text: span, start, end } of foundIn(path, text, docNames).codeSpans) {
       if (held && !held.has(span)) continue
       const report = (kind: Problem['kind'], detail: string) =>
         problems.push({ kind, file: path, start, end, detail: `\`${span}\` ${detail}` })
@@ -204,21 +194,11 @@ function changedNames(
 /**
  * Every citation's and link's problems across a repo.
  *
- * @param files Each citable file's text, by its relative `/`-separated path.
- * @param gitHead Each file's text as committed at git HEAD, by path: what tells a short citation a
- * renumber of points left behind, or a code span a change to the code left behind.
- * @param paths Every file in the repo, by the same paths, which a code span or a link can name.
+ * @param gitHead The repo as committed at git HEAD: what tells a short citation a renumber of
+ * points left behind, or a code span a change to the code left behind.
  */
-export function checkCitations(
-  files: Map<string, string>,
-  gitHead = new Map<string, string>(),
-  paths: Iterable<string>,
-): Problem[] {
-  const docs = readDocs(files)
-  const gitHeadDocs = readDocs(gitHead)
-  const names = docNames([...docs.values()].map((d) => d.path))
-  const byName = declarationsByName(files, names)
-  const all = new Set(paths)
+export function checkCitations(corpus: Corpus, gitHead = corpusOf(new Map())): Problem[] {
+  const { texts, docs } = corpus
   const problems: Problem[] = []
   const cited = new Set<Target>()
 
@@ -236,13 +216,13 @@ export function checkCitations(
       else seen.set(t.id!, t.line)
     }
   }
+  problems.push(...duplicateDocNames(corpus))
 
-  for (const [path, text] of files) {
+  for (const [path, text] of texts) {
     const lines = text.split(/\r?\n/)
-    const gitHeadLines = new Set(gitHead.get(path)?.split(/\r?\n/))
+    const gitHeadLines = new Set(gitHead.texts.get(path)?.split(/\r?\n/))
     const landed = new Map<string, number>()
-    problems.push(...brokenLinks(foundIn(path, text, names).links, all))
-    for (const c of resolvedCitations(path, text, docs)) {
+    for (const c of resolvedCitations(path, text, corpus)) {
       if (c.target) cited.add(c.target)
       const problem = (kind: Problem['kind'], detail: string) => ({
         kind,
@@ -264,7 +244,7 @@ export function checkCitations(
       // A changed line is trusted, since a renumber rewrites the numbers it cites in the same diff.
       const was =
         c.form === 'short' && gitHeadLines.has(lines[c.start.line - 1])
-          ? findTarget(c, gitHeadDocs.get(c.doc)?.targets ?? [])?.id
+          ? findTarget(c, gitHead.docs.get(c.doc)?.targets ?? [])?.id
           : undefined
       if (was) {
         const now = docs.get(c.doc)?.targets.find((t) => t.id === was)
@@ -303,7 +283,8 @@ export function checkCitations(
       else landed.set(key, c.start.line)
     }
   }
+  problems.push(...brokenLinks(corpus))
   problems.push(...uncitedIds(docs, cited))
-  problems.push(...changedNames(files, gitHead, names, byName, all))
+  problems.push(...changedNames(corpus, gitHead.texts))
   return problems
 }

@@ -2,7 +2,6 @@
 import { basename, extname } from 'node:path'
 
 import { type Declaration } from './declarations.ts'
-import { foundIn } from './found.ts'
 
 export function byNameOf(declared: Iterable<Declaration>) {
   const byName = new Map<string, Declaration[]>()
@@ -13,10 +12,6 @@ export function byNameOf(declared: Iterable<Declaration>) {
   }
   return byName
 }
-
-/** Every file's declarations by name, each read through the cache. */
-export const declarationsByName = (files: Map<string, string>, names: string[]) =>
-  byNameOf([...files].flatMap(([path, text]) => foundIn(path, text, names).declarations))
 
 /** What a code span names: one declaration, or the several it could mean. */
 export interface Naming {

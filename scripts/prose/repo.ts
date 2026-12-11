@@ -23,7 +23,7 @@ export function readGit(at: 'HEAD' | 'index') {
     input: listed,
     maxBuffer: Infinity,
   }).stdout
-  const files = new Map<string, string>()
+  const texts = new Map<string, string>()
   let offset = 0
   for (const path of wanted) {
     const headerEnd = out.indexOf('\n', offset)
@@ -31,13 +31,13 @@ export function readGit(at: 'HEAD' | 'index') {
     const size = /^\S+ blob (\d+)$/.exec(out.toString('utf8', offset, headerEnd))?.[1]
     offset = headerEnd + 1
     if (size === undefined) continue
-    files.set(path, out.toString('utf8', offset, offset + Number(size)))
+    texts.set(path, out.toString('utf8', offset, offset + Number(size)))
     offset += Number(size) + 1
   }
-  return { paths, files }
+  return { paths, texts }
 }
 
-/** Every file in a repo under `root`, as its path from `root`, which a code span can name. */
+/** Every file in a repo under `root`, as its path from `root`. */
 export function listRepo(root = '.'): string[] {
   const at = (path: string) => join(root, path)
   if (existsSync(at('.git'))) {

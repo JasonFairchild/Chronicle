@@ -61,6 +61,8 @@ interface Repo {
   check: Resolver['check']
   path: string
   corpus: Found.Corpus
+  /** The repo as a commit holds it. `Repo.corpus` differs for an ignored file or a diff's side. */
+  committable: Found.Corpus
 }
 
 /** A repo's paths and texts as on disk, kept between reads. */
@@ -117,11 +119,14 @@ async function opened(document: vscode.TextDocument): Promise<Repo | undefined> 
     const at = repoPath(root, open.uri)
     if (open.uri.scheme === 'file' && texts.has(at)) texts.set(at, open.getText())
   }
-  texts.set(path, document.getText())
   const found: Resolver['found'] = await load('found.ts')
+  const committable = found.corpusOf(texts, paths)
+  const text = document.getText()
+  const corpus =
+    texts.get(path) === text ? committable : found.corpusOf(new Map(texts).set(path, text), paths)
   const citations: Resolver['citations'] = await load('citations.ts')
   const check: Resolver['check'] = await load('check.ts')
-  return { root, found, citations, check, path, corpus: found.corpusOf(texts, paths) }
+  return { root, found, citations, check, path, corpus, committable }
 }
 
 const place = ({ line, character }: vscode.Position) => ({ line: line + 1, column: character })
@@ -454,23 +459,23 @@ function mark(editor: vscode.TextEditor, { citations, corpus, path }: Repo) {
 const diagnostics = vscode.languages.createDiagnosticCollection('citations')
 
 /**
- * Every citable file's problems, in the repo as one editor holds it: what the check fails as an
- * error, since a commit with one fails, and an ambiguous name as information.
+ * The problems in each file a commit could hold, as the editor holds them: what the check fails as
+ * an error, since a commit fails on it, and an ambiguous name as information.
  */
-function diagnose({ root, citations, check, corpus }: Repo) {
+function diagnose({ root, citations, check, committable }: Repo) {
   const byFile = new Map<string, vscode.Diagnostic[]>()
   const add = (file: string, diagnostic: vscode.Diagnostic) => {
     diagnostic.source = 'citations'
     byFile.set(file, [...(byFile.get(file) ?? []), diagnostic])
   }
   // Given no git HEAD, the check leaves out its two checks against it, which pre-commit still runs.
-  for (const p of check.checkCitations(corpus)) {
+  for (const p of check.checkCitations(committable)) {
     const diagnostic = new vscode.Diagnostic(range(p), p.detail, vscode.DiagnosticSeverity.Error)
     diagnostic.code = p.kind
     add(p.file, diagnostic)
   }
   fixesAt.clear()
-  for (const n of citations.nameProblems(corpus)) {
+  for (const n of citations.nameProblems(committable)) {
     const message = n.fixes.length
       ? `\`${n.text}\` could name several: write ${n.fixes.join(' or ')}`
       : `\`${n.text}\` could name several, and no prefix tells them apart`
@@ -487,14 +492,13 @@ function diagnose({ root, citations, check, corpus }: Repo) {
   for (const [file, list] of byFile) diagnostics.set(fileUri(root, file), list)
 }
 
-/** Marks each editor showing `document` and, if it is a working file, diagnoses the repo. */
+/** Marks each editor showing `document` and diagnoses its repo. */
 async function refresh(document: vscode.TextDocument) {
   const repo = await opened(document)
   if (!repo) return
   for (const editor of vscode.window.visibleTextEditors)
     if (editor.document === document) mark(editor, repo)
-  // A git: document in a diff sits at its working file's path, holding HEAD's or the index's text.
-  if (document.uri.scheme === 'file') diagnose(repo)
+  diagnose(repo)
 }
 
 /** Typing's pause before a refresh, in ms: skips keys typed steadily, short of a hover's delay. */

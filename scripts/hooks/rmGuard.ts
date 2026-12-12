@@ -145,19 +145,24 @@ function absolute(target: string, cwd: string): string {
 
 /**
  * Why a Bash command's `rm` needn't reach the user, if it needn't: a target in a folder that
- * cleans itself, one in docs/spikes/, which the user clears, or an `rm` in a compound command.
+ * cleans itself, one in docs/spikes/, which the user clears, one in the project or a memory folder,
+ * which a move to the trash keeps recoverable, or an `rm` in a compound command.
  * It only ever refuses, so an `rm` it misses still meets the project's `ask` rule for `rm`.
  */
 export function rmGuard(
   command: string,
   cwd: string,
   projectDir: string,
-): 'temp' | 'spikes' | 'compound' | undefined {
+): 'temp' | 'spikes' | 'trash' | 'compound' | undefined {
   const commands = simpleCommands(command)
   const targets = commands.filter((words) => words[0] === 'rm').flatMap(operands)
   if (!targets.length) return undefined
   if (targets.some(inTemp)) return 'temp'
-  const spikes = `${normalized(projectDir)}/docs/spikes/`
-  if (targets.some((target) => absolute(target, cwd).startsWith(spikes))) return 'spikes'
+  const paths = targets.map((target) => absolute(target, cwd))
+  const project = normalized(projectDir)
+  if (paths.some((path) => path.startsWith(`${project}/docs/spikes/`))) return 'spikes'
+  const kept = (path: string) =>
+    path.startsWith(`${project}/`) || /\/\.claude\/projects\/[^/]+\/memory\//.test(path)
+  if (paths.some(kept)) return 'trash'
   return commands.length > 1 ? 'compound' : undefined
 }

@@ -5,6 +5,17 @@
   },
   "plansDirectory": "docs/spikes/plans",
   "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/permissionTimeoutHook.ts\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Edit|Write",
@@ -24,6 +35,17 @@
             "if": "Bash(rm *)",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/rmHook.ts\"",
             "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/permissionTimeoutHook.ts\"",
+            "timeout": 660
           }
         ]
       }
@@ -49,6 +71,10 @@
       "Bash(git cat-file:*)",
       "Bash(git describe:*)",
       "Bash(git shortlog:*)",
+      "Bash(git worktree list:*)",
+      "Bash(git reflog show:*)",
+      "Bash(git remote -v)",
+      "Bash(git remote get-url:*)",
       "Bash(npm run:*)",
       "Bash(npm test:*)",
       "Bash(npm ci)",
@@ -98,6 +124,7 @@
       "Bash(git prune:*)",
       "Bash(git reflog expire:*)",
       "Bash(git reflog delete:*)",
+      "Bash(git reflog drop:*)",
       "Bash(git rm:*)",
       "Bash(rm -rf:*)",
       "Bash(rm -fr:*)",
@@ -119,11 +146,25 @@
       "Bash(git cherry-pick:*)",
       "Bash(git switch:*)",
       "Bash(git branch:*)",
-      "Bash(git worktree:*)",
+      "Bash(git worktree add:*)",
+      "Bash(git worktree remove:*)",
+      "Bash(git worktree move:*)",
+      "Bash(git worktree prune:*)",
+      "Bash(git worktree repair:*)",
+      "Bash(git worktree lock:*)",
+      "Bash(git worktree unlock:*)",
+      "Bash(git remote add:*)",
+      "Bash(git remote remove:*)",
+      "Bash(git remote rm:*)",
+      "Bash(git remote rename:*)",
+      "Bash(git remote set-url:*)",
+      "Bash(git remote set-head:*)",
+      "Bash(git remote set-branches:*)",
+      "Bash(git remote prune:*)",
+      "Bash(git remote update:*)",
+      "Bash(git remote show:*)",
       "Bash(git apply:*)",
       "Bash(git mv:*)",
-      "Bash(git reflog:*)",
-      "Bash(git remote:*)",
       "Bash(git config:*)",
       "Bash(git pull:*)",
       "Bash(git fetch:*)",

@@ -16,7 +16,8 @@ In order. Each priority names its work in a sentence or two, with why it comes w
    3. **One document model** (§1.3). Ahead of connections because it, revising a related entry and the history view all read documents and anchors, and are then written once, on nodes.
    4. **Connections, then revising a related entry** (§1.4), which rewrites code the review would otherwise read twice.
    5. **Question mark sets: filter presets in their place** (§1.5), before [CODE_REVIEW.md](/docs/plans/CODE_REVIEW.md) reads the mark-set repository and store it would delete.
-   6. [CODE_REVIEW.md](/docs/plans/CODE_REVIEW.md) resumes, in the order it sets.
+   6. [TESTS_AND_WALKS.md](/docs/plans/TESTS_AND_WALKS.md): tests tied to the docs, mutation testing, and AUTHORING and ENTRY_MODEL as walks. After the priorities above, which reshape the code all three would follow, mark sets included.
+   7. [CODE_REVIEW.md](/docs/plans/CODE_REVIEW.md) resumes, in the order it sets.
 2. **Seed data carrying a real authoring trace**, so the history view has long, replayable sessions to be designed against.
 3. **The scrubbable history view** (§3).
 

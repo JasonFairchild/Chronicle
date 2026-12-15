@@ -11,7 +11,7 @@ What comes next, and every idea for Chronicle not yet built, in whatever terms m
 In order. Each priority names its work in a sentence or two, with why it comes where it does, and cites its section, numbered as it's listed here. One with nothing to add, or with a plan of its own, has no section, and its number stays free. Reorder here as priorities shift, renumbering the sections to match.
 
 1. **Review:** working to understand and own existing code. The longest priority by far, and the rest don't wait on it: review and planned work interleave. In order:
-   1. [HISTORY_REVIEW.md](/docs/plans/HISTORY_REVIEW.md): checks and doc changes grown out of a review of past sessions.
+   1. [HISTORY_REVIEW.md](/docs/plans/HISTORY_REVIEW.md): checks and doc changes grown out of a review of past sessions, then [RETRO_RT2.md](/docs/plans/RETRO_RT2.md): what the retro skill's first run found since.
    2. **Question `reconstructEntryState`, and whether a revision is an entry** (§1.2), before [CODE_REVIEW.md](/docs/plans/CODE_REVIEW.md)'s unit 8 reviews it as code.
    3. **One document model** (§1.3). Ahead of connections because it, revising a related entry and the history view all read documents and anchors, and are then written once, on nodes.
    4. **Connections, then revising a related entry** (§1.4), which rewrites code the review would otherwise read twice.

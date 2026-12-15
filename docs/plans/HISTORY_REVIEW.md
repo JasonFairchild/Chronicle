@@ -1,6 +1,6 @@
 # Applying the history review
 
-Status: next the retro skill, step 17, and then this plan is done. **Decided with the user:** step 13's rename and walks, step 14's report, and steps 15, 16 and 18 moved to [TESTS_AND_WALKS.md](TESTS_AND_WALKS.md), as they wait on CHRONICLE_PLAN's priorities 1.2 to 1.5 and the rest of this plan doesn't. Before it's done: the call-site manual check, to see again, and 9d's underlines by eye, since the resolver's split.
+Status: done 2026-12-15. Step 17's retro skill and its scripts are in, and its first run, rt2, has run; what it found is [RETRO_RT2.md](RETRO_RT2.md). **Decided with the user:** step 13's rename and walks, step 14's report, and steps 15, 16 and 18 moved to [TESTS_AND_WALKS.md](TESTS_AND_WALKS.md), as they wait on CHRONICLE_PLAN's priorities 1.2 to 1.5 and the rest of this plan doesn't.
 
 ## Context
 
@@ -310,7 +310,7 @@ Runs the review again over the sessions since a date, and writes into `docs/retr
 - Record memory changes, which git doesn't.
 - **Review every memory, the user's addition:** how often each was broken since it was recorded, and whether it belongs instead in the repo (a doc, a skill, a check) or the private instructions.
 - Count typed prompts without bare slash commands, and give lessons ids unique across runs.
-- **First run, over every session since the history review,** the user's test of what the skill turns up. What falls out goes in a plan of its own, tabled, not acted on, but for what's plainly helpful and easy, **decided with the user.**
+- **First run, over every session since the history review,** the user's test of what the skill turns up. Its focus is the rule files, the skills and the retro itself, not the other docs, which the app's coming changes will rework, **decided with the user.** What falls out goes in a plan of its own, tabled, not acted on, but for what's plainly helpful and easy, **decided with the user.**
 
 ### 18. Rechecks once the docs settle
 

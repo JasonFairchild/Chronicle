@@ -15,6 +15,7 @@
     "scripts/cypressParallel.ts!",
     "scripts/driveApp.ts!",
     "scripts/renderDiagram.ts!",
+    "scripts/repoStats.ts!",
     "scripts/hooks/permissionTimeoutHook.ts!",
     "scripts/hooks/rmHook.ts!",
     "scripts/hooks/skillHook.ts!",
@@ -22,6 +23,7 @@
     "scripts/prose/checkCitations.ts!",
     "scripts/prose/cite.ts!",
     "scripts/prose/listComments.ts!",
+    "scripts/retro/extract.ts!",
     "scripts/vscode-env/vscodeEnv.ts!",
     "tools/citation-hover/extension.ts!"
   ],

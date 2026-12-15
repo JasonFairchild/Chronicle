@@ -26,6 +26,7 @@
     "citations": "node scripts/prose/checkCitations.ts",
     "cite": "node scripts/prose/cite.ts",
     "comments": "node scripts/prose/listComments.ts",
+    "stats": "node scripts/repoStats.ts",
     "diagram": "node scripts/renderDiagram.ts",
     "drive": "node scripts/driveApp.ts",
     "hover:package": "cd tools/citation-hover && npx -y @vscode/vsce@4.1.0 package --no-dependencies --skip-license --allow-missing-repository -o ../../node_modules/.tmp/citation-hover.vsix",

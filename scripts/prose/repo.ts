@@ -8,17 +8,21 @@ import { isCode } from './found.ts'
 /** Whether a file can hold a citation or be cited, so whether it's read. */
 export const citable = (path: string) => extname(path) === '.md' || isCode(path)
 
-/** Every path at HEAD or in the index, by git's list, not the disk, and each citable one's text. */
-export function readGit(at: 'HEAD' | 'index') {
+/**
+ * Every path in a commit or the index, by git's list, not the disk, and each citable one's text.
+ *
+ * @param at `index`, or any name git has for a commit.
+ */
+export function readGit(at: string) {
   // From the root, as pre-commit runs this in its .staged/ copy, which git doesn't hold.
   const list =
-    at === 'HEAD'
-      ? ['ls-tree', '-r', '--full-tree', '--name-only', 'HEAD']
-      : ['ls-files', '--full-name', '--', ':/']
+    at === 'index'
+      ? ['ls-files', '--full-name', '--', ':/']
+      : ['ls-tree', '-r', '--full-tree', '--name-only', at]
   const paths = spawnSync('git', list, { encoding: 'utf8' }).stdout.split('\n').filter(Boolean)
   const wanted = paths.filter(citable)
   // One git cat-file for them all, as a git show each costs seconds across the repo's code.
-  const listed = wanted.map((p) => `${at === 'HEAD' ? 'HEAD' : ''}:${p}\n`).join('')
+  const listed = wanted.map((p) => `${at === 'index' ? '' : at}:${p}\n`).join('')
   const out = spawnSync('git', ['cat-file', '--batch'], {
     input: listed,
     maxBuffer: Infinity,

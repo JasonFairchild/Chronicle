@@ -106,17 +106,17 @@ describe('readSession', () => {
       assistantRow([text(`The kettle boils.\n\n${turnTable}`)]),
       userRow('Pour it'),
       assistantRow([
-        text(`Poured.\n\n| file | this turn |\n| --- | --: |\n| cup.ts | +1 −0 |\n\n${turnTable}`),
+        text(`Poured.\n\n| file | turn |\n| --- | --: |\n| cup.ts | +1 −0 |\n\n${turnTable}`),
       ]),
       userRow('Now steep'),
-      assistantRow([text('Teas:\n\n| tea | steep |\n| --- | --- |\n| green | 2 min |')]),
+      assistantRow([text('Teas:\n\n| file | steep |\n| --- | --- |\n| green.ts | 2 min |')]),
       userRow('Green then'),
     )
 
     expect(session.turns.map((t) => t.before)).toEqual([
       'The kettle boils.',
       'Poured.',
-      'Teas:\n\n| tea | steep |\n| --- | --- |\n| green | 2 min |',
+      'Teas:\n\n| file | steep |\n| --- | --- |\n| green.ts | 2 min |',
     ])
   })
 
@@ -137,6 +137,18 @@ describe('readSession', () => {
     )
 
     expect(session.turns.map((t) => t.earlier)).toEqual([undefined, first, undefined, second])
+  })
+
+  it('keeps the reply a Stop hook sent back, beside the short one that followed', () => {
+    const whole = `Q1. ${'w'.repeat(296)}`
+    const session = read(
+      assistantRow([text(whole)]),
+      userRow('Stop hook feedback:\nThese comments run long.', { isMeta: true }),
+      assistantRow([text('They stand.')]),
+      userRow('q1 yes'),
+    )
+
+    expect(session.turns.map((t) => [t.before, t.earlier])).toEqual([['They stand.', whole]])
   })
 
   it.each([

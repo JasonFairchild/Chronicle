@@ -49,13 +49,10 @@ const ANSWERED = /^(The user answered|Your questions have been answered)/
 const REFUSED = "The user doesn't want to proceed with this tool use."
 const BLOCKED = /^Permission (to use [\s\S]* has been denied|for this action was denied)/
 const WRITES = /(^|[;&|]\s*)(rm|mv|cp|tee)\b|sed -i|writeFileSync|[^2&=]>\s*\S/
-const FOOTER = /^\| (file \| this turn|Turn \d+) \|/
 
 /** A reply without the size tables that close a turn, which say nothing a miner needs. */
 function withoutFooter(reply: string): string {
-  const lines = reply.trim().split('\n')
-  const table = lines.findIndex((line) => FOOTER.test(line))
-  return (table < 0 ? lines : lines.slice(0, table)).join('\n').trim()
+  return reply.split(/^\| (?:file \| turn|Turn \d+) \|/m)[0].trim()
 }
 
 /** What one tool call wrote to a watched file, if it did. */
@@ -208,6 +205,12 @@ export function readSession(id: string, jsonl: string, watched: RegExp): Session
         if (change) session.changes.push(change)
       }
       continue
+    }
+    if (row.isMeta && String(said).startsWith('Stop hook feedback')) {
+      // The reply it sends back was whole, and the next may say only what changed.
+      const whole = withoutFooter(reply)
+      if (whole.length >= SHORT_REPLY) lastLong = whole
+      reply = ''
     }
     if ((row.type !== 'user' && !queued) || row.isMeta || row.isCompactSummary) continue
     const typed: string[] = []

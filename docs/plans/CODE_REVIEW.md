@@ -53,6 +53,7 @@ Once both tracks are done, one pass over every source file, cutting length first
 - Heaviest at planning: `utils/format.ts` 39%, `anchorCommands.ts` 35%, `useDraftSession` 30%, `entriesStore.ts` 24%.
 - Compare each file's comments against the docs in CLAUDE.md's table: a fact both state keeps one home, where the write-docs skill's rule 1 puts it.
 - Report comment lines per file, before and after, counting `//`, `/* */` and `<!-- -->` lines.
+- Then hold the two length rules that take no judgment by lint, in a rule beside `helperOrder.ts`: no line past 100 columns (108 where a citation ends it), and no last line of three words or fewer. On 2026-12-16, 125 comments in 60 files broke one; a trial rule over `fileComments` and `formFaults` found the same 125. A comment of more than one line stays with `commentHook.ts`, as keeping one is a judgment.
 - Verify: typecheck, lint.
 
 ## Carried inward

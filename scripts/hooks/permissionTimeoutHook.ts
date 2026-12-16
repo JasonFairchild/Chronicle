@@ -15,7 +15,7 @@ const awayFlag = join(tmpdir(), 'claude-away', input.session_id)
 
 /** Sets the session's away flag if the user's prompt just sent says so, or clears it. */
 function markTurn(prompt: string) {
-  if (prompt.startsWith('<agent-message')) return // a subagent's report arrives as a prompt
+  if (/^<(agent-message|task-notification)\b/.test(prompt)) return // a background task's report
   if (!/\bafk\b/i.test(prompt)) {
     rmSync(awayFlag, { force: true })
     return

@@ -33,7 +33,7 @@ Nothing.
   - "Tests are evidence" (D4), [TESTING.md §1.1](/docs/TESTING.md#specification-tests), says "is tagged" for "states a sentence".
   - **The spec coverage script (C7):** lists each doc row in the tier that no tagged test states, the citation check's reverse lookup. The check already fails an id nothing cites, so this is that pass over the tier, read from test titles. It also does what naming tests in the Draft safety table (T2) would have, so the table stays as it is.
   - FILE_SPECS.md's not-started commits (R4) are all correctness-tier work: keep, cut or reorder them, with mutation testing's report (step 2) showing which missing specs matter.
-  - The deleted-assertions question (S7) needs nothing more: cr's question 8 already asks the user's yes before any behaviour goes, specification or not.
+  - The deleted-assertions question (S7) needs nothing more: cr's **Lost assertions** question already asks the user's yes before any behaviour goes, specification or not.
 
 ### 2. Mutation testing's report (P2)
 

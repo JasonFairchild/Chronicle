@@ -16,6 +16,7 @@
     "scripts/driveApp.ts!",
     "scripts/renderDiagram.ts!",
     "scripts/repoStats.ts!",
+    "scripts/hooks/commentHook.ts!",
     "scripts/hooks/permissionTimeoutHook.ts!",
     "scripts/hooks/rmHook.ts!",
     "scripts/hooks/skillHook.ts!",

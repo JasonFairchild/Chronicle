@@ -1,9 +1,9 @@
 // Counts the repo by kind of file, as npm run stats prints it and a retro's extract keeps it.
 // node scripts/repoStats.ts [from] [to] adds the change since `from`, and counts `to` in place of
 // the working tree; each is a commit, or a date for the last commit before that day began.
-import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 
+import { git } from './git.ts'
 import { linked } from './prose/check.ts'
 import { fileComments } from './prose/comments.ts'
 import { corpusOf, isCode } from './prose/found.ts'
@@ -33,6 +33,7 @@ export function kindOf(path: string): string {
 const columns = [
   'files',
   'lines',
+  'comments',
   'comment lines',
   'comment %',
   'words',
@@ -53,7 +54,7 @@ function commitAt(name: string): string {
   const args = day
     ? ['rev-list', '-1', '--abbrev-commit', `--before=${day}`, 'HEAD']
     : ['rev-parse', '--short', '--verify', `${name}^{commit}`]
-  const hash = execFileSync('git', args, { encoding: 'utf8' }).trim()
+  const hash = git(...args).trim()
   if (!hash) throw new Error(`No commit before ${name}`)
   return hash
 }
@@ -77,8 +78,10 @@ function count({ paths, texts }: { paths: string[]; texts: Map<string, string> }
       continue
     }
     const commented = new Set<number>()
-    for (const { start, end } of fileComments(path, text) ?? [])
+    const comments = fileComments(path, text) ?? []
+    for (const { start, end } of comments)
       for (let line = start; line <= end; line++) commented.add(line)
+    add(path, 'comments', comments.length)
     add(path, 'comment lines', commented.size)
     add(path, 'test cases', text.match(/^\s*it(\.\w+)*\(/gm)?.length ?? 0)
     const code = lines.filter((l) => l.trim()).length

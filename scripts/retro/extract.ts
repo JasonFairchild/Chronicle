@@ -1,7 +1,6 @@
 // Condenses the Claude Code sessions in a date range into batch files a retro mines, with the
 // commits, rule-file history and memory changes beside them, as the retro skill uses them.
 // node scripts/retro/extract.ts --since YYYY-MM-DD [--until YYYY-MM-DD] --out docs/retros/rtN
-import { execFileSync } from 'node:child_process'
 import {
   cpSync,
   existsSync,
@@ -14,6 +13,7 @@ import {
 import { homedir } from 'node:os'
 import { join, relative } from 'node:path'
 
+import { git } from '../git.ts'
 import { kindOf, PERSONAL, repoStats } from '../repoStats.ts'
 import { readSession, type Session, type Turn } from './sessions.ts'
 
@@ -59,10 +59,6 @@ interface Commit {
   session?: string
   /** "drafted": a reply in the session holds the subject, as cr drafts it; else nearest by time. */
   how?: 'drafted' | 'by time'
-}
-
-function git(...args: string[]): string {
-  return execFileSync('git', args, { cwd: REPO, encoding: 'utf8', maxBuffer: 1 << 30 })
 }
 
 /** Deleted spec lines naming an assertion: a moved or reworded one counts too. */

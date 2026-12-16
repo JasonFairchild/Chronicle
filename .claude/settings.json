@@ -12,6 +12,11 @@
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/permissionTimeoutHook.ts\"",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/commentHook.ts\"",
+            "timeout": 10
           }
         ]
       }
@@ -46,6 +51,17 @@
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/permissionTimeoutHook.ts\"",
             "timeout": 660
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/commentHook.ts\"",
+            "timeout": 10
           }
         ]
       }

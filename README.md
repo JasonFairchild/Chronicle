@@ -77,7 +77,7 @@ To run only the flow specs: `npm run test:browser -- .flow.`, or `npm run cy:run
 | Command                   | Description                                          |
 | ------------------------- | ---------------------------------------------------- |
 | `npm run cite -- '<ref>'` | Print the section or rule a citation names           |
-| `npm run comments`        | List the comments uncommitted work adds or changes   |
+| `npm run comments`        | List comments changed since HEAD, or another commit  |
 | `npm run stats`           | Count the repo by kind of file, or between commits   |
 | `npm run diagram`         | Render ARCHITECTURE.md's diagram to check its layout |
 | `npm run drive`           | Start the app, run a flow in Chromium, stop both     |

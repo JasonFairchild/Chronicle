@@ -1,6 +1,6 @@
 # Retro rt2's changes
 
-Status: next, step 1. Manual checks: steps 3 and 4's Stop hooks, each in one live turn.
+Status: next, step 3. Manual checks: steps 3 and 4's Stop hooks, each in one live turn.
 
 ## Context
 
@@ -49,8 +49,8 @@ Both hooks match Edit and Write alone, so an edit made with `sed -i`, a heredoc 
   - **It matches the file written, not a mention:** a redirect's, `tee`'s or `cp`'s target, the file `sed -i` edits, or one named in an inline script that calls a write, with a `cd` before it followed. A plain text match caught 86 of the 4,204 Bash commands since Nov 12, many of them only running `turn-snapshot.mjs size` beside another write.
   - **`rm` and `mv` pass,** as Edit and Write can't do either, and step 11 moves memories to the trash.
   - **Rejected: denying every Bash edit.** 318 of those commands ran a formatter and 68 edited several files with `sed`; git shows the diff of those.
-  - **Accepted:** a script saved to a file and then run is not seen.
-  - **Unchecked:** whether `rmGuard.ts`'s `simpleCommands` can serve here, as it drops redirect targets and heredoc bodies, the two things this needs.
+  - **Accepted:** a script saved to a file and then run is not seen. Nor is a `*.md` glob that takes in a private file, or a command behind a shell keyword, as in a loop or an `if`; no past command wrote a private file either way.
+  - **Rejected: sharing `rmGuard.ts`'s `simpleCommands`.** It drops redirect targets and heredoc bodies, the two things this needs, and a private hook that runs in every project would lean on one repo.
 - **C5.** **Rare.** `skillHook.ts` is registered on Bash too, and reads the command: one that writes a checked-in `.md` or a spec gets the reminder an Edit would. A text match is enough, as a false one costs a line of context and nothing is denied.
 - **Verify:** fed on stdin. C4 denies `sed -i` on the private instructions, the same after a `cd docs`, a `>>` to `MEMORY.md`, and a heredoc script calling `writeFileSync` on a memory. It passes `node ~/.claude/scripts/turn-snapshot.mjs size >/dev/null`, a `cp` of the private instructions to the scratchpad, a memory's `mv` to the trash, and `sed -i` on the repo's `.claude/settings.json`. C5 reminds on `sed -i` of `docs/TESTING.md` with the skill not loaded, and is silent once it is, and on an ignored `.md`.
 

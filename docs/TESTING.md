@@ -42,7 +42,7 @@ Tests are one design, judged together rather than file by file, at three levels.
 A test that passes whatever the code does proves nothing.
 
 - <a id="see-it-fail"></a>**4.1 -** See every new test fail before it passes, on its assertion and for the reason it names: not on setup, a wrong query, a timeout or a crash on the way there, and on each claim of a test that makes several. For code that already exists, break it, run, and restore.
-- <a id="expected-not-imported"></a>**4.2 -** State what a test expects; import only what it feeds in. A value a test checks against (a timing, a limit, a label) is written in the test, from the doc that decides it. Imported from the code under test, it moves with the code, and the test can't fail. Fixtures, builders and the real route table are inputs, and may be shared.
+- **4.2 -** State what a test expects; import only what it feeds in. A value a test checks against (a timing, a limit, a label) is written in the test, from the doc that decides it. Imported from the code under test, it moves with the code, and the test can't fail. Fixtures, builders and the real route table are inputs, and may be shared.
 - <a id="absence-baseline"></a>**4.3 -** Don't assert absence without a baseline: something the test waits on that is guaranteed to come at or after the point the unwanted thing would have appeared — the element seen before the action that removes it, a later UI state, another write through the same path, a spied action resolving. A red run against unfixed code is no substitute; an absence checked too early passes either way.
 
 ### 5. Run the code the app runs

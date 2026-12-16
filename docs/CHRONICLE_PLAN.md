@@ -6,12 +6,12 @@ What comes next, and every idea for Chronicle not yet built, in whatever terms m
 
 ---
 
-## <a id="next"></a>Next
+## Next
 
 In order. Each priority names its work in a sentence or two, with why it comes where it does, and cites its section, numbered as it's listed here. One with nothing to add, or with a plan of its own, has no section, and its number stays free. Reorder here as priorities shift, renumbering the sections to match.
 
 1. **Review:** working to understand and own existing code. The longest priority by far, and the rest don't wait on it: review and planned work interleave. In order:
-   1. [HISTORY_REVIEW.md](/docs/plans/HISTORY_REVIEW.md): checks and doc changes grown out of a review of past sessions, then [RETRO_RT2.md](/docs/plans/RETRO_RT2.md): what the retro skill's first run found since.
+   1. [RETRO_RT2.md](/docs/plans/RETRO_RT2.md): checks, skill steps and doc changes from what the retro skill's first run found in past sessions.
    2. **Question `reconstructEntryState`, and whether a revision is an entry** (§1.2), before [CODE_REVIEW.md](/docs/plans/CODE_REVIEW.md)'s unit 8 reviews it as code.
    3. **One document model** (§1.3). Ahead of connections because it, revising a related entry and the history view all read documents and anchors, and are then written once, on nodes.
    4. **Connections, then revising a related entry** (§1.4), which rewrites code the review would otherwise read twice.
@@ -61,7 +61,7 @@ Replaces [PRODUCT.md §4.6](PRODUCT.md#connections): a connection stops being it
 - **1.4.12 -** Open: **whether a top-level entry may have targets**, so a new entry can point at older ones without being about any one of them. "These three circle the same thing" has no natural entry to be about. Lean yes: it's one rule fewer.
 - <a id="connections-folded"></a>**1.4.13 -** **Connections folded into related entries.** Targets join `VersionedFields` as a list, and `Entry.target_id`, the connection relation type, `NewConnectionView.vue` and the new_connection draft kind go. Once targets can change, a label stored on the row can't say what an entry is now, so annotation, update and connection derive from the current version, as §1.4.17 already needs for the first two; the stored kind is only related or revision. An unhighlighted connection writes nothing to either end, so what points at an entry is found only in connections' versions: the targets index covers every version, not just the current one, or a removed line vanishes from the history of the entry it pointed at. Lookups, `EntryRepository.listDescendants`'s frontier included, fetch every connection that ever pointed in, and the fold decides which still do at the time viewed. Unifying `EntryDetailView.vue`'s breadcrumbs was tried and dropped as not worth a two-caller helper; revisit it here, where a connection's breadcrumb becomes a related entry's plus its targets. For highlighting in a target, a related entry's anchor ids must say which entry's document each marks (today always the parent; the shape is settled here), one `EntryRepository.createMany` seals the connection with an anchor revision of each end that changed, and §1.4.20's draft, outstanding against two entries, becomes one outstanding against a list. The draft kinds are listed twice, in `BeginDraftInput` and `DraftOf`, so new_connection leaves both. A draft's kind then says only what its entry becomes, matching the stored relation, and the documents it anchor-revises sit beside it as one list keyed by entry: today's `parent`, §1.4.16's parent of a related entry being revised, a connection's target. What now asks `kind === 'new_related'` to mean "has a parent document" reads the list, so neither a revised related entry nor a target adds a kind. `sameVersion` lists versioned fields by hand and must gain targets, or a targets-only revision is refused as no change. Decide here whether `assertValidRelation` refuses a target that names a revision, at one read per target: today nothing does, and such a link would open one frozen version as if it were a whole entry.
 
-#### <a id="revising-related"></a>Revising a related entry
+#### Revising a related entry
 
 - <a id="revise-reopens"></a>**1.4.14 -** **Revise** on a related entry reopens the two-pane experience of [PRODUCT.md §4.4](PRODUCT.md#writing-related) rather than plain editing: the parent's latest version on the left, the related entry's latest version on the right.
 - <a id="own-anchors"></a>**1.4.15 -** On the left, the related entry's own anchors behave like ones placed in the current session: return to one, switch highlight/strike, edit or remove wording, or remove the anchor, each an ordinary document step on the parent, as placing one is. They can also be reshaped while keeping their identity and their wording: unmark part of one to shrink it, or extend it over adjacent text. New anchors can be added. Every other related entry's anchors show but can't be touched, and nothing else on the left can change, as in any related entry.
@@ -93,7 +93,7 @@ Paint each frame with a read-only editor view and a DecorationSet built from its
 
 ---
 
-## <a id="decided"></a>Decided, not yet prioritized
+## Decided, not yet prioritized
 
 ### <a id="history-diff"></a>D1 Showing what a revision changed
 
@@ -153,7 +153,7 @@ Dexie also serves two tabs at once ([PRODUCT.md §4.8.7](PRODUCT.md#two-tabs)) w
 
 ---
 
-## <a id="maybes"></a>May or may not
+## May or may not
 
 ### M1 Seeing the shape of things
 
@@ -238,5 +238,5 @@ The anchor menu ([PRODUCT.md §4.4](PRODUCT.md#writing-related)) is contextual s
 
 ### M11 Testing
 
-- <a id="end-to-end"></a>**M11.1 -** **An end-to-end layer** (Playwright, whose pages in one context share IndexedDB) for what component specs fake: a real second tab, a real reload, the browser's own `pagehide`. Specs stand in a second Pinia over the same database for the other tab, and dispatch `focus`, `pagehide`, `beforeunload` and `visibilitychange` in place of switching, hiding or closing one. Check Cypress's multi-tab support when this starts.
+- **M11.1 -** **An end-to-end layer** (Playwright, whose pages in one context share IndexedDB) for what component specs fake: a real second tab, a real reload, the browser's own `pagehide`. Specs stand in a second Pinia over the same database for the other tab, and dispatch `focus`, `pagehide`, `beforeunload` and `visibilitychange` in place of switching, hiding or closing one. Check Cypress's multi-tab support when this starts.
 - **M11.2 -** **A Vitest Browser Mode vs Cypress write-up**, the reason every spec is mirrored. Notes so far: `write-tests/mechanics.md`.

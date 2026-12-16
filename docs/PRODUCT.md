@@ -86,7 +86,7 @@ Two words are deliberately absent from the interface: "delete", in the sense of 
 - <a id="anchors-exclusive"></a>**4.4.12 -** **Anchors are exclusive.** Highlight or Strike over a selection touching an existing anchor, its passage or its wording, even partly, returns to that anchor if this session placed it, and does nothing if an earlier related entry did. Once saved, an anchor is fixed; saying something different about its passage means another related entry, about the entry as a whole. Resizing an anchor isn't offered; remove and recreate it.
 - <a id="anchor-colors"></a>**4.4.13 -** A highlight and a strike each have their own color.
 
-### <a id="revising-entry"></a>4.5 Revising an entry
+### 4.5 Revising an entry
 
 - **4.5.1 -** **Revise entry** opens the entry's current text and title for editing, as a draft, under the heading "Revise entry"; the title shows only in its field. The entry is untouched until the revision is saved, and discarding leaves no trace.
 - **4.5.2 -** Saving appends a new version; the old one stays and the version count goes up. Images are kept.

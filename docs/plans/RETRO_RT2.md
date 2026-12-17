@@ -1,10 +1,10 @@
 # Retro rt2's changes
 
-Status: next, step 6. Manual check: step 7's Stop hook, in one live turn.
+Status: next, 6f, which settles the report that 6b builds, then 6b, 6d and 6e (6c is done). Manual check: step 7's Stop hook, in one live turn.
 
 ## Context
 
-rt2, the retro skill's first run, read the sessions of Nov 12 to Dec 14 for where the user's pushback moved the work, focused on the rule files, the skills and the retro itself. Its evidence is `docs/retros/rt2/README.md` (ignored); its episodes are cited as E3-2, in `docs/retros/rt2/episodes-b3.md`. From step 4 on, an item's label is its step's number and a letter, as 4a, and the retro's own ids are only in a step's heading and at the end of its evidence, for checking against that README. What it found:
+rt2, the retro skill's first run, read the sessions of Nov 12 to Dec 14 for where the user's pushback moved the work, focused on the rule files, the skills and the retro itself. Its evidence is `retros/rt2/README.md` in the private repo, `~/Projects/claude-workshop`; its episodes are cited as E3-2, in `episodes-b3.md` beside it. From step 4 on, an item's label is its step's number and a letter, as 4a, and the retro's own ids are only in a step's heading and at the end of its evidence, for checking against that README. What it found:
 
 - **Lessons a check or hook holds didn't come back.** knip, the sealed-anchor table, the import lints, skillHook and rmHook all held.
 - **The comment listing came back most:** seven times in six batches, each cut by the user reading code. It lists and never fails.
@@ -21,7 +21,7 @@ Nothing.
 ## Decisions
 
 - **Where the form is countable, a hook rather than a line.** Every lesson moved into a hook held; the same lesson as a line broke within days. Judgment stays where no hook reaches: which section an item belongs in, whether a kept comment's second line earns its place.
-- **A hook lives with the rules it holds.** The comment hook is the repo's, beside its other hooks, as CLAUDE.md holds the comment rules. The reply-form hook is in `~/.claude/scripts/`, beside `turn-snapshot.mjs`, as the private instructions hold the reply's form.
+- **A hook lives with the rules it holds.** The comment hook is the repo's, beside its other hooks, as CLAUDE.md holds the comment rules. The reply-form hook is in `~/Projects/claude-workshop/scripts/`, beside `turn-snapshot.mjs`, as the private instructions hold the reply's form.
 - **No fourth wording where a line already broke three times.** The comment rules were broken three times by the same sentences, so they get a hook (E3-3, E6-13, E8-3).
 - **A hook that blocks does so once per turn,** so a reply it can't fix doesn't loop. The comment hook uses up the start it recorded; the reply-form hook, which records none, passes when its input's `stop_hook_active` is set. A limit ([CLAUDE.md §1.4](/docs/CLAUDE.md#limits-are-decisions)): past it, a reply with a fault reaches the user as it does today. Measured Dec 14: a hook reading the largest transcript, 10.5 MB, takes about 120 ms, 85 of them Node starting; a block costs a second reply.
 - **One small git module, not a wide one.** `scripts/git.ts` holds what several scripts share: a runner that throws where git fails, and the working tree as a git tree. The other git calls each do one job in one place: `repo.ts` reads another root and needs bytes, `skillHook.ts` wants only an exit status, and `checkStaged.ts` runs shell lines. `turn-snapshot.mjs` keeps its own copy of the tree snapshot, about ten lines, as a private script runs in every project and the repo's hook must run in a clone.
@@ -121,30 +121,52 @@ All read when cr runs. Questions are numbered here as they stood before 5g, and 
 
 ### 6. A private repo for the files this one can't hold
 
-The private instructions, scripts and memory have no history: `turn-snapshot.mjs` keeps one copy of each, from before the last turn that edited it. **Decided with the user:** a git repo of their own, and before the next step, which changes those scripts.
+The private instructions, scripts and memory had no history: `turn-snapshot.mjs` keeps one copy of each, from before the last turn that edited it. **Decided with the user:** a git repo of their own, and before the next step, which changes those scripts.
 
-- **6a.** **Needed.** A folder of its own, as `~/Projects/claude-setup`, holds the files, and `~/.claude` points to it. **Decided with the user:** not `~/.claude` itself, which also holds the login tokens and every transcript, kept out by an ignore file alone.
-  - **The instructions:** `docs/CLAUDE.personal.md` moves there, and `~/.claude/CLAUDE.md` imports it from there, as it does from here today.
+- **6a.** **Needed.** A folder of its own, `~/Projects/claude-workshop`, holds the files, and `~/.claude` points to it. **Decided with the user:** not `~/.claude` itself, which also holds the login tokens and every transcript, kept out by an ignore file alone.
+  - **The instructions:** `docs/CLAUDE.personal.md` moves there, and `~/.claude/CLAUDE.md` imports it from there.
   - **The scripts:** moved, with the paths to them in `~/.claude/settings.json` and the instructions.
   - **Memory:** moved, with `autoMemoryDirectory` in this repo's `.claude/settings.local.json`. Tried on Dec 16: a headless session in a scratch project read its memory index from another folder that way.
   - **`settings.json` stays** in `~/.claude`, untracked: Claude Code reads it only there and rewrites it.
-  - The paths in `repoStats.ts`, `extract.ts` and `bashEditHook.mjs` follow. `docs/CLAUDE.md` and the skills, hooks and tools tracked here stay, **decided with the user**, even where they'd serve another repo.
-  - The user opens the folder as a second one in the VS Code workspace, after this one.
+  - The paths in `repoStats.ts`, `extract.ts`, `rmGuard.ts` and `bashEditHook.mjs` follow. `docs/CLAUDE.md` and the skills, hooks and tools tracked here stay, **decided with the user**, even where they'd serve another repo.
+  - **Retros** move there from `docs/retros/`, **decided with the user:** their episodes quote the user's prompts, so they stay private. An extract's batches and histories are ignored, as it can write them again. `docs/spikes/` stays here: 38 of its 343 code files import this repo's by relative path.
+  - The user opens `chronicle.code-workspace`, kept there, which lists this repo first, as a session starts in the first folder.
   - **It stays private,** with or without a remote. Skills and hooks found general enough to share could later become a plugin, in this repo or one of their own.
-- **6b.** **Needed.** `turn-snapshot.mjs` takes its snapshot in both repos, so a private file gets its turn and total like any other, and Source Control shows its diff. The file table also lists, every turn, each other file changed since HEAD, in a second group below a divider row reading "not this turn", with its total and a dash for the turn. The `keep` mode goes, with its hook, its copies and opening each private diff, about 45 lines, **decided with the user**. What neither repo holds then shows in no table: `settings.json`, a draft plan in `docs/spikes/`, and a retro's evidence.
+- **6b.** **Needed.** `turn-snapshot.mjs` takes its snapshot in both repos, each found by a fixed path, since a `cd` into a workspace folder moves the session there, so a private file gets its turn and total like any other, and Source Control shows its diff. The file table also lists, every turn, each other file changed since HEAD, in a second group below a divider row reading "not this turn", with its total and a dash for the turn. The `keep` mode goes, with its hook, its copies and opening each private diff, about 45 lines, **decided with the user**. What neither repo holds then shows in no table: `settings.json`, a draft plan in `docs/spikes/`, and a retro's batches and histories.
 - **6c.** **Rare.** cr reviews that repo's uncommitted changes too, over however many sessions, and drafts it a message of its own.
-- **6d.** **Rare.** Decide whether `bashEditHook.mjs` still earns its 145 lines, once git can show and undo a change to these files. What it would still give is an exact edit, refused where the text doesn't match.
-- **Unchecked:** whether a second workspace folder changes where a session starts. The extension's code takes the first folder, so this repo stays first.
+- **6d.** **Rare.** Decide whether `bashEditHook.mjs` still earns its 145 lines, once git can show and undo a change to these files. What it would still give is an exact edit, refused where the text doesn't match. By Dec 17 it had refused three commands, two of them tests of it and one a harmless copy, for about 0.1 s on every Bash command, and `prettier --write` gets past it.
+- **6e.** **Rare.** Lint for the private scripts, once 6b has rewritten `turn-snapshot.mjs`. `eslint.config.js` here takes `.mjs` into its three `**/*` globs, and the private repo's own config is one line re-exporting it, so the rules have one home and no `node_modules` is needed there. Tried on Dec 17: nothing new here, and ten errors there, nine in `turn-snapshot.mjs` and all about order. cr's first step then runs it there, with Prettier's check. Not knip or the citation check, which three scripts, all in use, give nothing to find.
+- **6f.** **Needed.** Design the turn's report with the user before 6b builds it. **The problem:** matching a reply's points to the files and lines they changed. The table's why column links them, but the table is at the bottom and the points are above it, so both are never in view. On Dec 17 one turn's table had 23 rows.
+  - **Decided with the user:**
+    - The note "(outside Source Control)" goes.
+    - The lines column gives each range up to four, not six, then how many and the stretch they span, as more columns are coming.
+  - **The user's ideas, none decided,** and more to come:
+    - An HTML report opened apart from the reply, where the table can be richer. It could hold the whole reply, which the user now leans to, as it gives more control of the form than the panel's Markdown. Scripts still do most of it, so it stays fast and the same every turn.
+    - The table beside the rest of the reply, whichever form it takes.
+    - A line link in a point that changes one specific thing. A wide change would need a list of lines or files, which doesn't help.
+    - One table, not two: the totals as its last rows, and a cell for each of their columns on every file, perhaps with some of `repoStats.ts`'s counts, as citations.
+    - Two total rows, for the session and since HEAD, if they differ often enough.
+    - Files changed earlier in the session but not this turn, in a table of their own rather than 6b's group below a divider.
+    - The why column goes, if a better link replaces it.
+    - "removed after 65", a place where lines were only deleted, gets a shorter, clearer form, as "−65", or goes.
+  - **To weigh with them:**
+    - Step 7's Stop hook already reads the finished reply, so it could write the page itself, each point beside its files.
+    - Or the agent gives the points as data and a script writes the page, its labels, order and groups included. The form then can't be wrong, so most of step 7's checks go: settle this before building them.
+    - A hook that sends a reply back, as the comment hook does, has the whole reply written again, twice on Dec 17. A page could be written again by the script alone.
+    - The panel also shows on the user's other devices, which a local page doesn't reach. So the user expects much of the reply to stay in the chat too, its form held less strictly once the page carries it.
+  - **Probe first:** whether a page's links open a file at a line in VS Code, from its own preview and from a browser. Where it opens isn't a blocker: the user can keep it on another monitor.
+  - **A tension:** `turn-snapshot.mjs` runs in every project, and `repoStats.ts`'s counts are this repo's.
 - **Verify:** over two turns, `size` shows a private file's turn and total apart; `npm run stats` still counts the private instructions; a new session's context holds them once.
 
 ### 7. A Stop hook for the reply's form (retro C2)
 
 - **7a.** **Needed.**
-  - New `~/.claude/scripts/replyFormHook.mjs`, registered as a Stop hook in `~/.claude/settings.json`. It reads the turn's last reply from the transcript and blocks it, with every fault in its reason, when:
+  - New `~/Projects/claude-workshop/scripts/replyFormHook.mjs`, registered as a Stop hook in `~/.claude/settings.json`. It reads the turn's last reply from the transcript and blocks it, with every fault in its reason, when:
     - it doesn't open with "Turn N";
     - a section heading's letter is out of the order Q, U, W, S, then a `---` line, then P, R, O, or repeats;
     - a bullet under a section, at any level, doesn't open with a bold label starting with that section's letter;
-    - a line outside a fenced block starts an ordered list ("1." or "1)").
+    - a line outside a fenced block starts an ordered list ("1." or "1)");
+    - the turn ran cr, and the reply lacks one of its three groups by name: Worth reading, Routine, Nothing to report. **Evidence:** on Dec 17 a cr report kept their order and dropped their names.
   - **Evidence:** The outline's layout lived in a memory a compaction dropped, and drifted twice. (E9-11, E1-8, E4-15, E5-13, E7-8, E7-13, E7-14, E8-1, E10-8, E10-9, E10-11)
   - A label on every bullet, sub-bullets included, is **decided with the user**, to try; the private instructions say so already. **Evidence:** in session `5cae405b`, each of the first six turns' final replies had 3 to 13 bullets without one, each a reason or detail taken as part of the point above it.
   - It also marks the turn over for `turn-snapshot.mjs`, so a message sent mid-turn no longer starts a new turn, which numbers the reply one higher and leaves what came before out of the tables. **Evidence:** this happened on Dec 16, the first such message since turns were counted.
@@ -210,15 +232,16 @@ Each memory is read only when recalled, and its index line every turn. Each item
 
 ### 13. One look at all the tooling and rules
 
-- **13a.** **Needed.** In a session of its own, once the steps above have landed: read every script, hook, skill, tool and rule doc together, the private ones in `~/.claude/` included, for what one step at a time can't show.
+- **13a.** **Needed.** In a session of its own, once the steps above have landed: read every script, hook, skill, tool and rule doc together, the private ones in `~/Projects/claude-workshop/` included, for what one step at a time can't show.
   - One job done by two pieces of logic. One pair is known: which files a Bash command writes, in `bashWrites.ts` and `bashEditHook.mjs`.
   - A rule stated twice, or one a hook now holds.
   - A gap: something the user still does or catches by hand that a script could.
+  - What others have built: search the public Claude Code plugins for ones that do what these tools do, **asked for by the user**. For each match: adopt it, take an idea from it, or keep ours, and why.
   - Whatever else the wider view shows.
   - **What comes out** is a ranked list, each item with what it saves and what it costs, and nothing changes until the user says yes to it. A fresh agent reads the same files without this plan's reasoning, and its finds are weighed into the list.
 - **Verify:** the report names every file read, and each item cites the code or line it rests on.
 
 ### 14. The closing counts
 
-- **14a.** **Rare.** Run `npm run stats -- 2026-12-14` and put both tables whole in `docs/retros/rt2/README.md`'s "Range and counts", with the date and commit. The columns have settled by then, so the next retro has a full table to compare against. The date is the retro's end, so the change shown is what this plan did.
+- **14a.** **Rare.** Run `npm run stats -- 2026-12-14` and put both tables whole in the private repo's `retros/rt2/README.md`, under "Range and counts", with the date and commit. The columns have settled by then, so the next retro has a full table to compare against. The date is the retro's end, so the change shown is what this plan did.
 - **Verify:** the README's total row matches the command's.

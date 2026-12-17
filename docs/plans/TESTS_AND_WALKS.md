@@ -4,7 +4,7 @@ Status: not started. Step 1's PRODUCT.md review is the user's, at their pace; th
 
 ## Context
 
-What's left of the history review (evidence in `docs/retros/history-review/`, ignored), **decided with the user:** tests tied to the docs they state, mutation testing's report, and AUTHORING and ENTRY_MODEL rewritten as walks of their code. Each waits on code that CHRONICLE_PLAN's next priorities reshape, which the history review's own work didn't. Each item keeps its code from the review's list as a handle, as "the two tiers (P1)".
+What's left of the history review (evidence in the private repo, `~/Projects/claude-workshop/retros/history-review/`), **decided with the user:** tests tied to the docs they state, mutation testing's report, and AUTHORING and ENTRY_MODEL rewritten as walks of their code. Each waits on code that CHRONICLE_PLAN's next priorities reshape, which the history review's own work didn't. Each item keeps its code from the review's list as a handle, as "the two tiers (P1)".
 
 ## What the writer sees change
 

@@ -40,14 +40,10 @@ describe('rmGuard', () => {
     ['in the project by Git Bash path', 'rm -r /c/work/chronicle/src/old', 'C:\\Users\\me'],
     ['leaving docs/spikes/ by ..', 'rm docs/spikes/../../src/main.ts', project],
     ['in the project, in a compound command', 'git log -3 && rm notes.txt', project],
+    ['in the private repo', 'rm "C:/Users/me/Projects/claude-workshop/memory/old.md"', elsewhere],
     [
-      'in a memory folder',
-      'rm "C:/Users/me/.claude/projects/c--work-chronicle/memory/old.md"',
-      elsewhere,
-    ],
-    [
-      'in a memory folder by Git Bash path',
-      'rm /c/Users/me/.claude/projects/x/memory/a.md',
+      'in the private repo by Git Bash path',
+      'rm /c/Users/me/Projects/claude-workshop/CLAUDE.personal.md',
       elsewhere,
     ],
   ])('refuses removing a target %s, which moving to the trash keeps', (_, command, cwd) => {
@@ -57,10 +53,7 @@ describe('rmGuard', () => {
   it.each([
     ['rm on its own', 'rm notes.txt'],
     ['rm in a sibling of the project sharing its name', 'rm C:/work/chronicle-old/a.txt'],
-    [
-      'rm in a project folder of .claude other than memory',
-      'rm C:/Users/me/.claude/projects/x/notes/a.md',
-    ],
+    ['rm in a sibling of the private repo', 'rm C:/Users/me/Projects/claude-workshop-old/a.md'],
     ['git rm, which a deny rule covers', 'git rm notes.txt && ls'],
     ['a command named like rm', 'rmdir old && ls'],
   ])('leaves %s to the permission rules', (_, command) => {

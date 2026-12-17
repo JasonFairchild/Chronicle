@@ -2,6 +2,8 @@
 // node scripts/repoStats.ts [from] [to] adds the change since `from`, and counts `to` in place of
 // the working tree; each is a commit, or a date for the last commit before that day began.
 import { existsSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 
 import { git } from './git.ts'
 import { linked } from './prose/check.ts'
@@ -9,8 +11,8 @@ import { fileComments } from './prose/comments.ts'
 import { corpusOf, isCode } from './prose/found.ts'
 import { listRepo, readGit, readRepo } from './prose/repo.ts'
 
-/** The private instructions, which git ignores. */
-export const PERSONAL = 'docs/CLAUDE.personal.md'
+/** The private instructions, in a private repo of their own, which a clone won't have. */
+export const PERSONAL = join(homedir(), 'Projects/claude-workshop/CLAUDE.personal.md')
 const DOCS = ['README', 'PRODUCT', 'AUTHORING', 'ENTRY_MODEL', 'TESTING', 'ARCHITECTURE']
 const kinds = ['source', 'tests', 'tooling', 'tooling tests', 'CLAUDE.md', 'skills']
   .concat(DOCS.map((doc) => `${doc}.md`))
@@ -117,7 +119,7 @@ export function repoStats(from?: string, to?: string): string {
   const end = to && commitAt(to)
   const now = count(end ? readGit(end) : { paths, texts: readRepo('.', paths) })
   const shown = new Map(now)
-  // Git doesn't hold the private instructions, so they're counted apart, past the total.
+  // Counted apart, past the total, as they aren't this repo's.
   if (!end && existsSync(PERSONAL)) {
     const texts = new Map([[PERSONAL, readFileSync(PERSONAL, 'utf8')]])
     shown.set('CLAUDE.personal.md', count({ paths: [], texts }).get('total')!)

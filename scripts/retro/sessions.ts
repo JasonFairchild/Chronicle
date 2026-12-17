@@ -1,5 +1,4 @@
-// Reads one Claude Code transcript into what a retro mines: the user's own words, each beside the
-// reply it answered, and the changes to files git doesn't hold. Pure, so a spec feeds it rows.
+// Reads one Claude Code transcript into what a retro mines. Pure, so a spec feeds it rows.
 
 /** What the user said: a typed prompt, the reason for rejecting a tool call, or answers. */
 export interface Turn {
@@ -23,7 +22,7 @@ export interface Turn {
   edited: Set<string>
 }
 
-/** A write to a file the caller watches because git doesn't hold it, as memory. */
+/** A write to a file the caller watches because the repo doesn't hold it, as memory. */
 interface Change {
   at: string
   file: string
@@ -123,7 +122,7 @@ function classify(text: string): {
 
 /**
  * Reads a transcript's rows in order, keeping the main thread only.
- * @param watched matches paths of files git doesn't hold, whose writes are kept as changes
+ * @param watched matches paths of files the repo doesn't hold, whose writes are kept as changes
  */
 export function readSession(id: string, jsonl: string, watched: RegExp): Session {
   const session: Session = {

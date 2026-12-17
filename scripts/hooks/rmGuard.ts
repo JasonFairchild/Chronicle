@@ -52,6 +52,6 @@ export function rmGuard(
   const project = normalized(projectDir)
   if (paths.some((path) => path.startsWith(`${project}/docs/spikes/`))) return 'spikes'
   const kept = (path: string) =>
-    path.startsWith(`${project}/`) || /\/\.claude\/projects\/[^/]+\/memory\//.test(path)
+    path.startsWith(`${project}/`) || path.includes('/projects/claude-workshop/')
   return paths.some(kept) ? 'trash' : undefined
 }

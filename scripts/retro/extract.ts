@@ -1,6 +1,5 @@
-// Condenses the Claude Code sessions in a date range into batch files a retro mines, with the
-// commits, rule-file history and memory changes beside them, as the retro skill uses them.
-// node scripts/retro/extract.ts --since YYYY-MM-DD [--until YYYY-MM-DD] --out docs/retros/rtN
+// Writes the Claude Code sessions in a date range as batches a retro mines, with histories beside.
+// node scripts/retro/extract.ts --since YYYY-MM-DD [--until YYYY-MM-DD] --out <folder>
 import {
   cpSync,
   existsSync,
@@ -11,7 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { homedir } from 'node:os'
-import { join, relative } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 
 import { git } from '../git.ts'
 import { kindOf, PERSONAL, repoStats } from '../repoStats.ts'
@@ -19,7 +18,7 @@ import { readSession, type Session, type Turn } from './sessions.ts'
 
 const REPO = process.cwd()
 const TRANSCRIPTS = join(homedir(), '.claude', 'projects', REPO.replace(/[^A-Za-z0-9]/g, '-'))
-const MEMORY = join(TRANSCRIPTS, 'memory')
+const MEMORY = join(dirname(PERSONAL), 'memory')
 const WATCHED = /[\\/]memory[\\/]|CLAUDE\.personal\.md/i
 const RULE_FILES = [
   'CLAUDE.md',
@@ -201,16 +200,16 @@ function rulesHistory(since: string, until: string): string {
     '--',
     ...RULE_FILES,
   )
-  return `# Rule files' history, ${since} to ${until}\n\nPaths: ${RULE_FILES.join(', ')}. The private instructions and memory aren't tracked: their changes are in \`untracked.md\`.\n${log}`
+  return `# Rule files' history, ${since} to ${until}\n\nPaths: ${RULE_FILES.join(', ')}. The private instructions and memory aren't tracked here: their changes are in \`untracked.md\`.\n${log}`
 }
 
-/** Writes to memory and the private instructions, from the transcripts, since git holds neither. */
+/** Transcripts' writes to memory and the private instructions, as this repo holds neither. */
 function untrackedLog(sessions: Session[], since: string, until: string): string {
   const changes = sessions
     .flatMap((s) => s.changes.map((c) => ({ ...c, session: s.id.slice(0, 8) })))
     .filter((c) => c.at >= since && c.at < until)
     .sort((a, b) => a.at.localeCompare(b.at))
-  let out = `# Changes git doesn't hold, ${since} to ${until}\n\nWrites to memory and the private instructions, as the transcripts show them, oldest first. \`snapshot/\` holds both as they stand now.\n`
+  let out = `# Changes this repo doesn't hold, ${since} to ${until}\n\nWrites to memory and the private instructions, as the transcripts show them, oldest first. \`snapshot/\` holds both as they stand now.\n`
   for (const c of changes) {
     const inClaudeFolder = relative(TRANSCRIPTS, c.file)
     const file =
@@ -285,4 +284,4 @@ if (!since || !out) throw new Error('Give --since YYYY-MM-DD and --out <folder>'
 const until = arg('--until')
 const from = localDate(since).toISOString()
 const to = until && localDate(until).toISOString()
-extract(from, to ?? new Date().toISOString(), repoStats(from, to), join(REPO, out))
+extract(from, to ?? new Date().toISOString(), repoStats(from, to), resolve(REPO, out))

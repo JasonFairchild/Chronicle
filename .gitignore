@@ -63,5 +63,3 @@ dev-dist/
 
 # Throwaway spikes and experiments, kept until their findings are in the docs
 docs/spikes/
-# Retros and the evidence they are read from, kept local
-docs/retros/

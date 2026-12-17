@@ -17,15 +17,7 @@ const testingByAlias = {
 
 export default defineConfig(
   {
-    ignores: [
-      'dist',
-      'dev-dist',
-      'coverage',
-      'cypress/downloads',
-      '.staged',
-      'docs/spikes',
-      'docs/retros',
-    ],
+    ignores: ['dist', 'dev-dist', 'coverage', 'cypress/downloads', '.staged', 'docs/spikes'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

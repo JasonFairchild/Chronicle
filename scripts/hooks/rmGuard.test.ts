@@ -55,33 +55,12 @@ describe('rmGuard', () => {
   })
 
   it.each([
-    ['after &&', 'git log -3 && rm notes.txt'],
-    ['before ;', 'rm notes.txt; git log -3'],
-    ['on its own line', 'npm run test\nrm notes.txt'],
-    ['in a loop', 'for f in a b; do rm "$f.txt"; done'],
-    ['after an assignment', 'FORCE=1 rm notes.txt || ls'],
-    ['in a subshell', '(cd src && rm notes.txt)'],
-    ['after a heredoc', "cat > x.new <<'EOF'\nbody\nEOF\nrm x.new"],
-  ])('refuses rm %s in a compound command', (_, command) => {
-    expect(rmGuard(command, elsewhere, project)).toBe('compound')
-  })
-
-  it.each([
     ['rm on its own', 'rm notes.txt'],
     ['rm in a sibling of the project sharing its name', 'rm C:/work/chronicle-old/a.txt'],
     [
       'rm in a project folder of .claude other than memory',
       'rm C:/Users/me/.claude/projects/x/notes/a.md',
     ],
-    ['rm with its output redirected', 'rm -f notes.txt 2>&1 >/dev/null'],
-    ['rm in a quoted argument', 'echo "log cleared; rm no longer needed" && ls'],
-    ['rm in a heredoc body', "cat > e2e.js <<'EOF'\nrm -f notes.txt\nEOF\nnode e2e.js"],
-    [
-      'rm in a heredoc opened against a word',
-      "cat >e2e.js<<'EOF'\nrm -f notes.txt\nEOF\nnode e2e.js",
-    ],
-    ['rm in a heredoc with an escaped delimiter', 'cat <<\\EOF\nrm -f notes.txt\nEOF\nls'],
-    ['rm in a comment', 'ls # first; rm notes.txt after\ngit status'],
     ['git rm, which a deny rule covers', 'git rm notes.txt && ls'],
     ['a command named like rm', 'rmdir old && ls'],
   ])('leaves %s to the permission rules', (_, command) => {

@@ -51,7 +51,7 @@ Both hooks match Edit and Write alone, so an edit made with `sed -i`, a heredoc 
   - **`rm` and `mv` pass,** as Edit and Write can't do either, and step 12 moves memories to the trash.
   - **Rejected: denying every Bash edit.** 318 of those commands ran a formatter and 68 edited several files with `sed`; git shows the diff of those.
   - **Accepted:** a script saved to a file and then run is not seen. Nor is a `*.md` glob that takes in a private file, or a command behind a shell keyword, as in a loop or an `if`; no past command wrote a private file either way.
-  - **Rejected: sharing `rmGuard.ts`'s `simpleCommands`.** It drops redirect targets and heredoc bodies, the two things this needs, and a private hook that runs in every project would lean on one repo.
+  - **Rejected: sharing `simpleCommands.ts`.** It drops redirect targets and heredoc bodies, the two things this needs, and a private hook that runs in every project would lean on one repo.
 - **C5.** **Rare.** `skillHook.ts` is registered on Bash too, and reads the command: one that writes a checked-in `.md` or a spec gets the reminder an Edit would. A text match is enough, as a false one costs a line of context and nothing is denied.
 - **Verify:** fed on stdin. C4 denies `sed -i` on the private instructions, the same after a `cd docs`, a `>>` to `MEMORY.md`, and a heredoc script calling `writeFileSync` on a memory. It passes `node ~/.claude/scripts/turn-snapshot.mjs size >/dev/null`, a `cp` of the private instructions to the scratchpad, a memory's `mv` to the trash, and `sed -i` on the repo's `.claude/settings.json`. C5 reminds on `sed -i` of `docs/TESTING.md` with the skill not loaded, and is silent once it is, and on an ignored `.md`.
 
@@ -66,7 +66,7 @@ Both hooks match Edit and Write alone, so an edit made with `sed -i`, a heredoc 
   - Retires cr Q11's sentences on marked comments, and the `comment-columns` memory (12j). That question keeps what one turn can't see: a comment repeating one from another turn, and one whose code changed while it didn't (5g).
   - **Evidence:** E8-3 shows it best: comments written by habit, one of them after cr had passed the listing, cut by the user. Also E3-3, E4-17, E5-3, E6-13, E9-15, E10-6.
   - **Both ends are trees.** A `git diff` from a tree to the working tree reads a file untracked at both ends as deleted, so the end is written as a tree too, which also ends the separate listing of untracked files.
-- **C3.** **Rare.** `turn-snapshot.mjs`'s turn counter skips a prompt that opens `<agent-message` or `<task-notification`, which a background command or a failed agent sends, and so does `permissionTimeoutHook.ts`. **Evidence:** E10-5: a background agent's report counted as a turn. In session `8c82ad36`, four agents stopped by the usage limit counted as turns too, each by its notification.
+- **C3.** **Rare.** `turn-snapshot.mjs`'s turn counter skips a prompt that opens `<agent-message` or `<task-notification`, which a background command or a failed agent sends, and so does `permissionHook.ts`. **Evidence:** E10-5: a background agent's report counted as a turn. In session `8c82ad36`, four agents stopped by the usage limit counted as turns too, each by its notification.
 - **Verify:** planted, in an untracked file git doesn't ignore, removed after: a turn adding a three-line `//`, a two-line `/** */`, a one-line `//`, a one-line `//` of 110 columns, and one of 106 ending in a citation. The hook blocks naming the first two and the fourth, and passes at the next Stop. `npm run comments` with no argument lists what it lists today. A background agent's report between two prompts leaves the turns consecutive. **Manual check:** one live turn that adds a two-line comment: a pass is the agent sent back to cut or keep it; a fail is the turn ending with no second look.
 
 ### 4. The private instructions, `docs/CLAUDE.personal.md` (retro D1, D2, M2)
@@ -143,13 +143,14 @@ The private instructions, scripts and memory have no history: `turn-snapshot.mjs
   - New `~/.claude/scripts/replyFormHook.mjs`, registered as a Stop hook in `~/.claude/settings.json`. It reads the turn's last reply from the transcript and blocks it, with every fault in its reason, when:
     - it doesn't open with "Turn N";
     - a section heading's letter is out of the order Q, U, W, S, then a `---` line, then P, R, O, or repeats;
-    - a top-level bullet under a section doesn't open with a bold label starting with that section's letter;
+    - a bullet under a section, at any level, doesn't open with a bold label starting with that section's letter;
     - a line outside a fenced block starts an ordered list ("1." or "1)").
   - **Evidence:** The outline's layout lived in a memory a compaction dropped, and drifted twice. (E9-11, E1-8, E4-15, E5-13, E7-8, E7-13, E7-14, E8-1, E10-8, E10-9, E10-11)
+  - A label on every bullet, sub-bullets included, is **decided with the user**, to try; the private instructions say so already. **Evidence:** in session `5cae405b`, each of the first six turns' final replies had 3 to 13 bullets without one, each a reason or detail taken as part of the point above it.
   - It also marks the turn over for `turn-snapshot.mjs`, so a message sent mid-turn no longer starts a new turn, which numbers the reply one higher and leaves what came before out of the tables. **Evidence:** this happened on Dec 16, the first such message since turns were counted.
   - It also asks once about a likely repeat: two points outside R and S that share a backticked name that isn't a file's. The reason says to merge them, or send the reply again as it is. **Evidence:** over 22 replies in this form, it flags two pairs, one a plain repeat (one finding, reported once under U and once under W) and one arguable. Matching points that name each other's labels instead flags two pairs, neither a repeat, and misses that one.
   - **The VS Code panel honours a Stop hook's block,** as step 3's live check showed there on Dec 16, and so does a headless `claude -p` session, its prompt opening "afk" so a permission prompt is denied at once. So this step's check can be scripted too.
-- **Verify:** fed on stdin, planted transcripts: a reply with an unlabelled U bullet, a "1." line, W before U and no "Turn" line is blocked with four faults named; the same reply fixed passes; two points under U and W that both name `tea-time` are named as a likely repeat, and two that both name `tea.ts` are not; a "1." inside a fence passes; any reply passes with `stop_hook_active` set. **Manual check:** one live turn whose reply has a bare U bullet: a pass is the reply coming back fixed in the same turn; a fail is it reaching the user as written.
+- **Verify:** fed on stdin, planted transcripts: a reply with an unlabelled U bullet, an unlabelled sub-bullet under Q, a "1." line, W before U and no "Turn" line is blocked with five faults named; the same reply fixed passes; two points under U and W that both name `tea-time` are named as a likely repeat, and two that both name `tea.ts` are not; a "1." inside a fence passes; any reply passes with `stop_hook_active` set. **Manual check:** one live turn whose reply has a bare U bullet: a pass is the reply coming back fixed in the same turn; a fail is it reaching the user as written.
 
 ### 8. CLAUDE.md, `docs/CLAUDE.md` (retro D3, D4)
 
@@ -198,11 +199,12 @@ Each memory is read only when recalled, and its index line every turn. Each item
 - **12d** `architecture-diagram` goes, with its index line. Its one rule found in no doc, "never omit a true edge for layout's sake", goes into ARCHITECTURE.md's header, **decided with the user**; write-docs step 9 and that header hold the rest.
 - **12e** `spike-results-location` drops "The run-app skill says the same for drive flows."
 - **12f** `codebase-size` goes, with its index line: `npm run stats` counts the repo at any commit or date, the same way each time, its own one snapshot included (`5a01e11`).
-- **12g** `prompt-friendly-commands` drops ": it stages, and the user stages only when they ask".
+- **12g** `prompt-friendly-commands` is done: cut to what `permissionHook.ts` doesn't hold.
 - **12h** `reload-stalls`: its description and index line give Dec 8's finding (the Claude window restored hidden; Ctrl+Alt+R reloads), and the body cuts "So the trigger is a long gap… not reloading" and the hedge "a keybinding for Reload Window", which the body later says is bound. Its pointer to HISTORY_REVIEW.md's 9f, for a worker thread for the hover, gives that step's finding instead, taken from git if step 1 has landed. **Evidence:** E8-13.
 - **12i** `plan-means-chronicle-plan` names RETRO_RT2.md as its example in place of HISTORY_REVIEW.md.
 - **12j** `comment-columns` goes, with step 3, which holds its width and its dangling words.
 - **12k** `link-table-script` goes, with its index line: `npm run stats` gives the same breakdown, and its script stopped running when the resolver's exports changed.
+- **12l** `permission-timeout` is trimmed, or merged into `prompt-friendly-commands`. What `permissionHook.ts` says itself goes, as the 10 minutes, "afk" and what a withdrawn prompt tells the agent. What it can't say stays: that the hooks are checked in to show work with AI, that an answer given first wins, that a failing hook leaves the prompt to the user, and where mobile push stands.
 - **Verify:** `MEMORY.md` lists every memory file and no other; `npm run format:check` on ARCHITECTURE.md.
 - **Last, for the user:** list every memory left in the reply, each with its file and what it says in a line, for the user to review.
 

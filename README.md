@@ -70,6 +70,7 @@ To run only the flow specs: `npm run test:browser -- .flow.`, or `npm run cy:run
 | `npm run format:check` | Prettier check (no writes)                                          |
 | `npm run format`       | Prettier write                                                      |
 | `npm run unused`       | Unused files, exports and dependencies (knip)                       |
+| `npm run unused:tests` | The same, for test helpers and dev dependencies                     |
 | `npm run citations`    | Every citation between docs and code resolves, and every link opens |
 
 ### Tools the agent and hooks run

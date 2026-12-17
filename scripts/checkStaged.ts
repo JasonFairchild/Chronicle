@@ -18,16 +18,22 @@ const treeMatchesIndex =
   output('git diff --name-only') === '' && output('git ls-files --others --exclude-standard') === ''
 
 let cwd = '.'
-let unused = 'npm run unused'
+let knipFlags = ''
 if (!treeMatchesIndex) {
   rmSync(exportDir, { recursive: true, force: true })
   if (!run(`git checkout-index --all --prefix=${exportDir}/`)) process.exit(1)
   cwd = exportDir
-  unused += ' -- --no-gitignore' // .gitignore lists .staged/, which hides every file from knip
+  knipFlags = ' -- --no-gitignore' // .gitignore lists .staged/, which hides every file from knip
   console.warn(`Unstaged changes present: checking the staged snapshot in ${exportDir}/`)
 }
 
-const checks = ['npm run typecheck', 'npm test', unused, 'npm run citations']
+const checks = [
+  'npm run typecheck',
+  'npm test',
+  `npm run unused${knipFlags}`,
+  `npm run unused:tests${knipFlags}`,
+  'npm run citations',
+]
 const passed = checks.every((command) => run(command, cwd))
 if (cwd !== '.') rmSync(exportDir, { recursive: true, force: true })
 process.exit(passed ? 0 : 1)

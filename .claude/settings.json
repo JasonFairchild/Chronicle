@@ -10,7 +10,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/permissionTimeoutHook.ts\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/permissionHook.ts\"",
             "timeout": 10
           },
           {
@@ -37,8 +37,7 @@
         "hooks": [
           {
             "type": "command",
-            "if": "Bash(rm *)",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/rmHook.ts\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/gitConfigHook.ts\"",
             "timeout": 10
           }
         ]
@@ -49,7 +48,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/permissionTimeoutHook.ts\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/permissionHook.ts\"",
             "timeout": 660
           }
         ]
@@ -166,9 +165,6 @@
       "Bash(git worktree remove:*)",
       "Bash(git worktree move:*)",
       "Bash(git worktree prune:*)",
-      "Bash(git worktree repair:*)",
-      "Bash(git worktree lock:*)",
-      "Bash(git worktree unlock:*)",
       "Bash(git remote add:*)",
       "Bash(git remote remove:*)",
       "Bash(git remote rm:*)",
@@ -177,14 +173,9 @@
       "Bash(git remote set-head:*)",
       "Bash(git remote set-branches:*)",
       "Bash(git remote prune:*)",
-      "Bash(git remote update:*)",
-      "Bash(git remote show:*)",
       "Bash(git apply:*)",
       "Bash(git mv:*)",
-      "Bash(git config:*)",
       "Bash(git pull:*)",
-      "Bash(git fetch:*)",
-      "Bash(git ls-remote:*)",
       "Bash(git merge:*)",
       "Bash(curl:*)",
       "Bash(rm:*)"
